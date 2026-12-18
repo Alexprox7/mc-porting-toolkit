@@ -87,4 +87,5 @@ Fabric nella cartella `mappings/`, esclusa da git: non caricarla da nessuna part
 
 ## Licenza
 
-Nessuna licenza è stata ancora scelta. Progetto non affiliato a Mojang, Microsoft, Anthropic o agli autori delle mod citate.
+**MIT** ([LICENSE](LICENSE)): puoi usare, modificare e ridistribuire il progetto, mantenendo l'avviso di copyright. Non copre
+i mapping scaricati da `fetch`, che restano sotto i termini di Mojang. Progetto non affiliato a Mojang, Microsoft, Anthropic o agli autori delle mod citate.
