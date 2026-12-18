@@ -1,0 +1,8 @@
+mappings/
+__pycache__/
+*.jar
+*.class
+out/
+classpath.txt
+*.log
+.mcport-backup/

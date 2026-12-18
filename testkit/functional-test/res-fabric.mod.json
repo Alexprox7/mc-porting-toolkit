@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "mcport_functional_test",
+  "version": "1.0.0",
+  "name": "Port functional test (TEST ONLY)",
+  "description": "Fabric client gametest for a port. Test copies only, never in the real modpack.",
+  "license": "GPL-3.0",
+  "environment": "client",
+  "entrypoints": { "fabric-client-gametest": ["mcport.test.PortClientGameTest"] },
+  "depends": { "fabric-client-gametest-api-v1": "*" }
+}
