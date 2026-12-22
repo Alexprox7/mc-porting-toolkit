@@ -59,7 +59,7 @@ Progetto Loom: `python functional-test\init_gametest.py <progetto>` crea `src/ga
 sovrascrive nulla. Poi `gradlew runClientGameTest` (sviluppo) e `gradlew remapGametestJar` → `prepare-prod.sh -t
 build/libs/*-gametest.jar` (modpack).
 
-Modello di test funzionale: sezioni filtrabili con `-Dmcport.test.only=<prefisso>`, `waitChunks` tollerante (non
+Modello di test funzionale: sezioni filtrabili con `-Dmcport.test.only=<prefisso>`, un solo caso con `<sezione>:<caso>`, `waitChunks` tollerante (non
 usare `waitForChunksRender` nel modpack: con Sodium/Iris non torna mai), `modLoaded` per le dipendenze facoltative.
 
 Proprietà della mod di audit: `mcport.audit.configs` (prefissi dei config mixin; `*` = audit completo di Mixin,

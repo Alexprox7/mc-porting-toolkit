@@ -72,6 +72,13 @@ prova sta girando. `run_modpack.sh` ci scrive chi la tiene e la libera anche in 
 morta si toglie a mano, dopo aver controllato che non giri nulla. Mentre aspetti non leggere il log vecchio: sembra un
 fallimento nuovo. Se modifichi il progetto di un'altra chat, avvisala prima e dille quando è libero, con l'elenco dei file.
 
+**Mentre correggi rilancia un caso solo** (`-D<prop>=powerkeys:zombie`): 3-5 minuti invece di 10-20. È ciò che fa risparmiare
+di più: ogni ciclo del test sui mob deve chiedere `only(...)`. Per attendere una build cerca `^BUILD` nel log, mai pause fisse.
+Una suite è completa solo se c'è la sua riga finale: cerca anche `has crashed`.
+
+**Alla fine prova insieme tutte le mod portate** nello stesso modpack: due difetti veri sono usciti solo così
+(`prova-insieme` nella cartella dei porting).
+
 ## Se un test fallisce, controlla prima il test
 
 Negli ultimi porting quasi tutti i giri persi erano errori del test. Prima di dare la colpa alla mod:
@@ -80,9 +87,11 @@ Negli ultimi porting quasi tutti i giri persi erano errori del test. Prima di da
   provocato, proiettili imprecisi, ricariche lunghe, stanchezza dopo una mossa.
 - **La scena esiste?** `/fill` oltre 32768 blocchi non fa nulla; i chunk vanno caricati prima. Pavimento di bedrock (le
   mosse scavano), recinto chiuso, luce, niente lava raggiungibile. Verifica i blocchi della scena prima di provare.
-- **Il mob è nato come nel gioco?** `/summon` con NBT salta `finalizeSpawn`; `~` nei comandi del server vale (0, -60, 0).
+- **Il mob è nato come nel gioco?** `/summon` con NBT salta `finalizeSpawn`; un mob creato da codice va
+  inizializzato a mano (senza, un golem ha chiuso il server); `~` nei comandi del server vale (0, -60, 0).
 - **Il mondo predefinito dei GameTest non ha strutture**: `setUseConsistentSettings(false)`, e un villaggio come controllo.
 - **Comparse naturali**: `gamemode creative`, non spettatore; `tick sprint`.
+- **Dopo un `/tp` del mob cavalcato** il client resta qualche tick senza veicolo: aspetta, o il test va in NPE.
 - **Tasti**: il decollo e il salto a carica si tengono premuti e poi si rilasciano.
 - **Registra sempre** posizione, danno e motivo di rimozione del mob; ripeti un caso instabile 8 volte, non una.
 - **Contenuti presenti solo in sviluppo** (`isProduction()`): conta gli oggetti nella copia di produzione.

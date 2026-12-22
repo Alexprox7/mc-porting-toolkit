@@ -16,9 +16,13 @@ La versione più vicina al target, stesso loader se c'è. `mcport.py detect` non
 | --- | --- | --- |
 | NeoForge 1.20.5+, qualunque 26.1+ | già Mojang | decompila e basta |
 | Fabric fino a 1.21.11 | intermediary (`class_1234`, `method_5678`) | progetto Loom della **versione del jar** con `officialMojangMappings()` e `modCompileOnly files('<jar>')`: il jar rimappato sta in `.gradle/loom-cache/remapped_mods` |
-| Forge fino a 1.20.x | SRG (`m_123_`, `f_123_`), classi già Mojang | decompila, `overrides.py <sorgenti>`, poi `srg2moj.py <mcp_config.zip> <client.txt Mojang> <sorgenti>` |
+| Forge 1.17–1.20.1 | SRG (`m_123_`, `f_123_`), classi già Mojang | decompila, `overrides.py <sorgenti>`, poi `srg2moj.py <mcp_config.zip> <client.txt Mojang> <sorgenti>` |
 
-`srg2moj.py` riporta i nomi mancanti: devono essere zero o spiegati. Lavora sul testo, quindi va provato di nuovo su ogni jar.
+`srg2moj.py` riporta i nomi mancanti: devono essere zero o spiegati. Provato su un solo jar (64.225 nomi, 9.212 sostituzioni, 0 mancanti).
+- `mcp_config` e `client.txt` della **stessa versione** del jar. Riscrive i file sul posto: usalo su una copia.
+- Non copre i nomi `func_`/`field_` (1.16 e precedenti) e lascia i parametri `p_123_`.
+- `overrides.py` va lanciato prima, perché riconosce i metodi dal nome SRG. Vede solo le firme su una riga e può segnare metodi
+  che non ridefiniscono nulla: decide il compilatore.
 
 ## Decompilare
 

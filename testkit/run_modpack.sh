@@ -21,6 +21,7 @@ bash "$HERE/prepare-prod.sh" -c -r "$P/run-prod" "$@"
 export JAVA_HOME="${JAVA_HOME:?set JAVA_HOME to a JDK 21}"
 export JAVA_TOOL_OPTIONS="-Dfabric.client.gametest -Dfabric.client.gametest.disableNetworkSynchronizer=true -Xmx6G $JVM"
 rc=0; (cd "$P" && timeout "$LIMIT" ./gradlew runProductionModpackClient --console=plain "${G[@]}") > "$LOG" 2>&1 || rc=$?
-grep -E "TEST\] .*(FAIL|SUMMARY|RESULT|ALL PASSED)|AUDIT\] RESULT|Game crashed|Incompatible mods|Mixin apply failed|^BUILD" "$LOG" | cut -c1-300 | awk '!s[$0]++' | tail -40 || true
+grep -E "TEST\] .*(FAIL|SUMMARY|RESULT|ALL PASSED)|AUDIT\] RESULT|[Gg]ame crashed|has crashed|Incompatible mods|Mixin apply failed|^BUILD" "$LOG" | cut -c1-300 | awk '!s[$0]++' | tail -40 || true
+grep -qE "TEST\] .*(FAIL|SUMMARY|RESULT|ALL PASSED)|AUDIT\] RESULT" "$LOG" || echo "== INCOMPLETE: no final result line, the suite stopped halfway"
 echo "== done: exit $rc$([ $rc = 124 ] && echo ' (timeout)'), PASS $(grep -c 'TEST\] PASS' "$LOG" || true), log $LOG"
 exit $rc

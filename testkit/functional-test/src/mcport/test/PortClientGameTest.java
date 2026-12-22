@@ -16,7 +16,8 @@ import net.minecraft.world.level.block.Blocks;
  *  - format numbers for commands with Locale.ROOT (the system locale is Italian: "0,5" breaks /tp);
  *  - in the modpack a new world loads chunks late (C2ME, Distant Horizons): wait before /fill or /setblock
  *    (waitChunks); never rely on waitForChunksRender there: with Sodium/Iris/Immersive Portals it never returns;
- *  - run one section only with -Dmcport.test.only=<section prefix> (sections are named in section(...));
+ *  - run one section only with -Dmcport.test.only=<section prefix> (sections are named in section(...)), one case of it with
+ *    <section>:<case> (loops over mobs or items ask only(...)): it saves more time than anything else;
  *  - optional mods (soft dependencies): check modLoaded(id) and reach their classes by reflection, so the test
  *    jar still loads without them;
  *  - a mob with a death animation stays alive for a while after /kill: use discard() in tests;
@@ -35,10 +36,16 @@ public class PortClientGameTest implements FabricClientGameTest {
 
     /** True if this section should run (all, or those starting with -Dmcport.test.only). */
     private static boolean section(String name) {
-        String only = System.getProperty("mcport.test.only", "");
+        String only = System.getProperty("mcport.test.only", "").split(":")[0];
         boolean run = only.isEmpty() || name.startsWith(only);
         log((run ? "SECTION " : "SKIP ") + name);
         return run;
+    }
+
+    /** Inside a section, true if this case (a mob, an item) should run: -Dmcport.test.only=powerkeys:zombie runs that one alone. */
+    private static boolean only(String name) {
+        String[] only = System.getProperty("mcport.test.only", "").split(":", 2);
+        return only.length < 2 || only[1].equals(name);
     }
 
     private static boolean modLoaded(String id) { return FabricLoader.getInstance().isModLoaded(id); }
