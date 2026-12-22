@@ -283,5 +283,31 @@ class ApplyReportTest(unittest.TestCase):
         self.assertNotIn('setId', mcport.report('', dict(TABLE, **{'from': '1.21.4', 'to': '1.21.11'})))
 
 
+class TrapsTest(unittest.TestCase):
+    def test_check_traps(self):
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'testkit'))
+        import check_traps
+        with tempfile.TemporaryDirectory() as t:
+            write(t, 'src/Bad.java', """class Bad extends Animal {
+    // comment
+    public void remove(RemovalReason r) { COUNT--; super.remove(r); }
+    protected void tickRidden(Player p, Vec3 v) { spin(); }
+    void hit() { level().broadcastEntityEvent(this, (byte) 63); }
+}""")
+            write(t, 'src/Good.java', """class Good extends Animal {
+    public void remove(RemovalReason r) { if (r != RemovalReason.CHANGED_DIMENSION) COUNT--; super.remove(r); }
+    public void remove(int slot) { list.remove(slot); }
+    protected void tickRidden(Player p, Vec3 v) { super.tickRidden(p, v); }
+    void hit() { level().broadcastEntityEvent(this, (byte) 90); } // LivingEntityRenderState
+}""")
+            write(t, 'src/R.java', 'import x.LivingEntityRenderState;\nclass R extends EntityRenderer<Spit, LivingEntityRenderState> {}')
+            write(t, 'src/M.java', '@Mixin(X.class)\nclass M { void a() { field_12345 = 1; } }')
+            write(t, 'src/r.json', '{"attribute": "minecraft:generic.armor"}')
+            write(t, 'build/Bad.java', 'class Bad { public void remove(RemovalReason r) { x(); } }')
+            found = list(check_traps.scan(t))
+        self.assertEqual([l.split(': ')[0] for l in found],
+                         ['src/Bad.java:3', 'src/Bad.java:4', 'src/Bad.java:5', 'src/M.java:2', 'src/R.java:2', 'src/r.json:1'])
+
+
 if __name__ == '__main__':
     unittest.main()

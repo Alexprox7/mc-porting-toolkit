@@ -63,6 +63,33 @@ Due modi già usati, entrambi leggono soltanto l'istanza:
 - Le cartelle create dall'app Claude desktop in `%APPDATA%` possono restare visibili solo all'app: la copia
   dell'istanza Prism falla creare all'utente da un terminale normale (o con `run_in_terminal`).
 
+**Un comando solo**: `testkit\run_modpack.sh -p <progetto Loom> -J "-D<prop>=<sezione>" -- -j <jar> -t <jar gametest>` aspetta
+il turno, ricrea `run-prod`, lancia con timeout, stampa le righe di esito. Il modpack completo supera i 10 minuti del tool
+Bash: lancialo **in background** e aspetta la riga `== done`.
+
+**Turno tra chat**: la cartella `.turno-minecraft` accanto ai porting (creata con `mkdir`, atomico) dice che un Minecraft di
+prova sta girando. `run_modpack.sh` ci scrive chi la tiene e la libera anche in caso di errore. Un turno rimasto da una chat
+morta si toglie a mano, dopo aver controllato che non giri nulla. Mentre aspetti non leggere il log vecchio: sembra un
+fallimento nuovo. Se modifichi il progetto di un'altra chat, avvisala prima e dille quando è libero, con l'elenco dei file.
+
+## Se un test fallisce, controlla prima il test
+
+Negli ultimi porting quasi tutti i giri persi erano errori del test. Prima di dare la colpa alla mod:
+
+- **Leggi IA e `tick()` del mob** prima di scrivere l'attesa: acquatico a terra, tipo Warden che attacca solo se
+  provocato, proiettili imprecisi, ricariche lunghe, stanchezza dopo una mossa.
+- **La scena esiste?** `/fill` oltre 32768 blocchi non fa nulla; i chunk vanno caricati prima. Pavimento di bedrock (le
+  mosse scavano), recinto chiuso, luce, niente lava raggiungibile. Verifica i blocchi della scena prima di provare.
+- **Il mob è nato come nel gioco?** `/summon` con NBT salta `finalizeSpawn`; `~` nei comandi del server vale (0, -60, 0).
+- **Il mondo predefinito dei GameTest non ha strutture**: `setUseConsistentSettings(false)`, e un villaggio come controllo.
+- **Comparse naturali**: `gamemode creative`, non spettatore; `tick sprint`.
+- **Tasti**: il decollo e il salto a carica si tengono premuti e poi si rilasciano.
+- **Registra sempre** posizione, danno e motivo di rimozione del mob; ripeti un caso instabile 8 volte, non una.
+- **Contenuti presenti solo in sviluppo** (`isProduction()`): conta gli oggetti nella copia di produzione.
+- Le immagini vanno guardate: "disegnato" non è "disegnato bene". Una deduzione dal codice non è una prova (la
+  semitrasparenza di una mod sembrava già coperta da PowerKeys: era falso). Prova presto rendering e PowerKeys.
+- La copia ridotta (`-s base`, `sodium`, `iris`) è un filtro: la prova finale è il modpack completo.
+
 ## Test automatici
 
 | Test | Come |

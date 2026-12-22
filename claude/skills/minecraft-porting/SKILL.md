@@ -22,7 +22,8 @@ Rispondi e documenta in **italiano**. Il target abituale è **Minecraft 1.21.4, 
 4. **Mai dichiarare un test superato senza averlo eseguito.** Distinguere sempre "compila" da "verificato in gioco".
    Documentare i limiti in `KNOWN_ISSUES.md` invece di nasconderli.
 5. **Non togliere funzionalità originali** solo per far compilare. Se una cosa non è portabile, dirlo e chiedere.
-6. Licenze: mod GPL derivate → mantenere LICENSE/NOTICE, nome "unofficial", nessun logo ufficiale.
+6. Licenze: leggi il file LICENSE vero e scrivi nel piano che cosa permette. Mod GPL derivate → mantenere LICENSE/NOTICE,
+   nome "unofficial", nessun logo ufficiale. All Rights Reserved → uso privato: mai jar o sorgente in luoghi pubblici.
 7. L'utente gioca dall'istanza mentre lavori: file recenti lì dentro possono essere suoi.
 
 ## Flusso
@@ -33,11 +34,15 @@ Rispondi e documenta in **italiano**. Il target abituale è **Minecraft 1.21.4, 
    `references/`), rischi con le mod del modpack (Sodium, Iris+Complementary, Distant Horizons, C2ME, VMP, Carry On),
    fasi, matrice di test, decisioni richieste. **Stop: approvazione.**
 3. **Compilazione**: aggiorna build e dipendenze, poi ciclo errori (vedi "Ciclo degli errori").
-4. **Mixin**: dopo che compila, controllo statico e audit a runtime (`references/mixins.md`). Il compilatore non li
+4. **Appena compila, prima di avviare**: `testkit\check_clash.sh` deve dare 0 (altrimenti crash solo nel jar finale) e
+   ogni riga di `testkit\check_traps.py <progetto>` va letta (trappole che in sviluppo non si vedono).
+   **Mixin**: dopo che compila, controllo statico e audit a runtime (`references/mixins.md`). Il compilatore non li
    verifica, e **un mixin che compila non vuol dire che funzioni**: nel porting di Mowzie's Mobs Porting Lib
    compilava pulito ma aveva mixin rotti a runtime, due crash e hook spariti in silenzio.
-5. **Test**: sviluppo (`runClient`), poi copia del modpack con test automatici (Fabric Client GameTest), poi prova
-   in gioco dell'utente. **Prima guarda se il progetto ha già una sua suite** (Rats: selftest lato server e "scene"
+5. **Test**: sviluppo (`runClient`), poi **subito un lancio breve nella copia del modpack completo** (una sezione), poi
+   i test automatici (Fabric Client GameTest) e la prova in gioco dell'utente. I crash più gravi degli ultimi porting
+   uscivano solo lì. I test costano più del codice (una mod: 50 minuti contro 2 ore): prima di scriverne uno leggi "Se un
+   test fallisce" in `references/environment-and-testing.md`. **Prima guarda se il progetto ha già una sua suite** (Rats: selftest lato server e "scene"
    client con screenshot): estenderla costa meno che creare un gametest con `init_gametest.py`.
 6. **Documenti** nella cartella del progetto: `PORTING_PLAN.md`, `BUILD_AND_TEST.md`, `KNOWN_ISSUES.md`,
    `CHANGELOG.md`. Aggiungi in fondo a `references/api-changes.md` (di questa skill) i cambi API nuovi scoperti,
@@ -53,8 +58,7 @@ Rispondi e documenta in **italiano**. Il target abituale è **Minecraft 1.21.4, 
 4. Solo a parità del resto, **26.1+**: è il primo Minecraft non offuscato, i suoi jar si decompilano con nomi e
    parametri veri. Utile soprattutto quando non c'è il sorgente.
 
-Senza sorgente: decompila il jar, se la licenza lo permette. Jar NeoForge 1.20.5+ e 26.1+ hanno
-già nomi Mojang; jar Fabric 1.21.x hanno nomi intermediary (`class_1234`) da rimappare.
+Senza sorgente: segui `references/decompiled-jars.md` (rimappatura, Vineflower, artefatti tipici, licenza).
 
 ## Ciclo degli errori di compilazione
 
@@ -74,41 +78,45 @@ già nomi Mojang; jar Fabric 1.21.x hanno nomi intermediary (`class_1234`) da ri
 
 ## Strumenti
 
+**Un comando per il test nel modpack**: `testkit\run_modpack.sh` (turno, copia pulita, lancio, righe di esito).
+
 Kit di test e helper: `$HOME/mc-porting-toolkit/testkit/` (vedi il suo
 `README.md`): mixincheck, controlli di `@Shadow`/`@Local`/access widener, audit dei mixin a runtime, modello di
 test funzionale, copie del modpack, conversione delle ricette 1.21.2 e dei modelli degli oggetti 1.21.4.
 
-## Delega ai subagenti
+## Delega, modelli ed effort
 
-Tu (la conversazione principale) tieni le decisioni: scelta della sorgente, piano, cambi di logica e di
-semantica, mixin da ridisegnare, cause dei crash, distinguere un bug del test da un bug della mod, tutto ciò che
-l'utente deve approvare. Il lavoro meccanico e i log lunghi vanno ai subagenti (definiti in `~/.claude/agents/`),
-che costano meno e non riempiono la conversazione:
+**Di norma fai da te.** Nei cinque lavori del 18–22/12/2026 i subagenti non sono stati quasi mai usati, per scelta delle chat: i controlli statici durano secondi, un log si filtra con `grep`, e quasi ogni correzione dipende dal contesto che
+un agente non vede. Un agente conviene quando il lavoro è lungo, meccanico e descrivibile in poche righe:
 
-| Agente | Modello | Quando |
+| Agente | Modello, effort | Quando conviene |
 | --- | --- | --- |
-| `mc-source-scout` | Sonnet | ricognizione: versioni pubblicate, fork, rami, licenza, dipendenze |
-| `mc-signature-lookup` | Haiku | firme reali con javap, sostituti di API sparite, tabella `renames` |
-| `mc-build-triage` | Haiku | compilare e riassumere un log di errori lungo |
-| `mc-mechanical-fixer` | Sonnet | applicare una regola già decisa in molti file (sostituzioni, `mcport apply`, JSON) e ricompilare |
-| `mc-mixin-checker` | Sonnet | controllo statico dei mixin con verifica di ogni segnalazione |
-| `mc-test-runner` | Sonnet | lanciare audit, gametest e copie del modpack e riassumere i log |
+| `mc-source-scout` | Sonnet, medium | mod poco nota: cercare fork, rami, licenze mentre tu leggi i jar |
+| `mc-signature-lookup` | Haiku, low | decine di simboli da cercare insieme |
+| `mc-build-triage` | Haiku, low | log con centinaia di errori |
+| `mc-mechanical-fixer` | Sonnet, medium | una regola già decisa su decine di file |
+| `mc-mixin-checker` | Sonnet, high | molte segnalazioni da verificare una per una con javap |
+| `mc-test-runner` | Sonnet, medium | matrice di più lanci |
 
-Regole di delega:
-- Dai all'agente tutto il contesto che serve (cartella, versione, comando di build, regola esatta): non vede questa
-  conversazione.
-- Lancia in parallelo gli agenti indipendenti (per esempio `mc-signature-lookup` su gruppi diversi di simboli).
-- Il rapporto di un agente non è una prova: controlla il diff di `mc-mechanical-fixer` e rileggi gli estratti dei
-  log prima di riferire all'utente.
-- Non delegare la decisione su come risolvere un cambio di API: la regola la scrivi tu, l'agente la applica.
-- Un agente che lavora da più di ~15 minuti senza rapporto è probabilmente bloccato (Icy's Better Horses:
-  `mc-mixin-checker` fermo 3 ore): controllalo, fermalo con TaskStop e lancia tu il comando in primo piano. I
-  controlli statici del testkit durano secondi: per un solo progetto lanciarli direttamente costa meno di un agente.
+- Dai all'agente cartella, versione, comando e regola esatta. Il suo rapporto non è una prova: rileggi diff ed estratti
+  del log. Le decisioni (sorgente, logica, causa di un crash, bug del test o della mod) restano a te.
+- Fermo da più di ~15 minuti senza rapporto: controllalo e fermalo con TaskStop (Icy: 3 ore perse).
+
+**Modelli** (documentazione Anthropic e Claude Code, 22/12/2026). Gli alias `opus`, `sonnet`, `haiku` indicano sempre il
+più recente: oggi Opus 5.6, Sonnet 5.6, Haiku 5.5. Per i 5.6 serve Claude Code **2.1.354 o successivo** (`claude update`);
+con una versione precedente l'alias può dare ancora il 5.5. Non scrivere id di modello negli agenti.
+- Effort predefinito `medium` per tutti e tre: va bene per scrivere il porting. `high` per la causa di un crash, i
+  mixin da ridisegnare, il rendering. Lo stesso livello non equivale a quello dei 5.5.
+- Opus 5.6 lancia volentieri comandi lunghi: prova **una sezione** del test, non tutta la suite, finché correggi; la
+  suite completa una volta alla fine. Può leggere più del necessario: su sorgenti decompilati usa ricerche strette.
+- Opus 5.6 può fermarsi per cautela o prendere per regola l'avviso di un'altra chat: è un'informazione da verificare.
+  Restano regole solo quelle qui sopra e quelle dell'utente.
+- Sonnet 5.6 a volte cambia cose non richieste o tace dettagli nel rapporto: gli agenti `mc-*` glielo vietano.
 
 ## Script `mcport.py`
 
-In `$HOME/mc-porting-toolkit/` (stato e limiti: `README.md`). Solo `apply` modifica
-i progetti.
+In `$HOME/mc-porting-toolkit/` (stato e limiti: `README.md`). `detect`,
+`renames` e `report` leggono soltanto; `apply` **modifica** i sorgenti (con backup).
 
 ```bash
 python mcport.py detect <cartella progetto>              # loader, versione MC, Yarn/Mojang, Java, mixin, CRLF
@@ -152,7 +160,10 @@ Funziona solo tra 1.14 e 1.21.11; per la 26.x non c'è il ponte intermediary.
 | `references/api-changes.md` | errori di compilazione dopo un cambio di versione (1.21.1→1.21.4, 1.21.8→26.2) |
 | `references/neoforge-to-fabric.md` | porting da NeoForge/Forge a Fabric |
 | `references/mixins.md` | mod con mixin: controllo statico, audit, conflitti noti nel modpack |
+| `references/decompiled-jars.md` | non c'è il sorgente: rimappare e decompilare un jar Forge, NeoForge o Fabric |
+| `references/mod-interactions.md` | difetti tra due mod, PowerKeys sui mob portati, portali, motori di rendering con Iris |
 
 Porting da usare come esempio, su `github.com/Alexprox7`: `valkyrien-skies-eureka-fabric-1.21.4` (il più completo),
-`immersive-portals-fabric-1.21.4-modpack-port`, `rats-fabric-1.21.4`, `icys-better-horses-fabric-1.21.4-unofficial`,
+`immersive-portals-fabric-1.21.4-modpack-port`,
+`rats-fabric-1.21.4`, `illagers-plus-fabric-1.21.4-unofficial` (da Forge 1.18.2 con sorgente),
 `powerkeys` (stessa mod in 1.21.4/1.21.8/1.21.11/26.1.2/26.2).

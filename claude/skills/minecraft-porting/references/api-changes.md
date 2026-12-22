@@ -296,3 +296,70 @@ runtime. Ora lo segnala (`RETURN TYPE`); rileggere comunque a mano i `CallbackIn
 Salto di un mob comandato da codice: chiamare `getJumpControl().jump()`, non `setJumping(true)` dentro `travel`,
 perché il `JumpControl` rimette `jumping` a falso al tick dopo (riferito dalla chat di Rats, non verificato qui). Carry On 2.3 legge `#carryon:entity_blacklist` come tag normale in
 `data/carryon/tags/entity_type/`.
+
+## Da Forge 1.18.2 a Fabric 1.21.4 (Illagers+, 19/12/2026; verificato compilando e in gioco)
+
+| Prima | 1.21.4 | Note |
+| --- | --- | --- |
+| `Entity.isAlliedTo(Entity)` da sovrascrivere | è final: sovrascrivere `considersEntityAsAlly` | |
+| `Raid.RaiderType.create` (Forge) | mixin in coda a `Raid.spawnGroup` + `joinRaid(wave, raider, pos, false)` | evita l'enum, che altre mod estendono |
+| `StructureFeature` + `PieceGenerator` | `Structure.findGenerationPoint` -> `GenerationStub(pos, builder -> ...)` | pezzi oltre 8 chunk dall'inizio non vengono generati |
+| `TemplateStructurePiece` che si allaga (MC-140270) | `StructurePlaceSettings.setLiquidSettings(LiquidSettings.IGNORE_WATERLOGGING)` | |
+| `RandomizableContainerBlockEntity.setLootTable(level, rand, pos, id)` | `RandomizableContainer.setBlockEntityLootTable(level, random, pos, ResourceKey<LootTable>)` | |
+| `ProjectileUtil.getMobArrow(mob, ammo, f)` | quarto parametro arma, che non può essere vuota | `Invalid weapon firing an arrow` a runtime |
+| `/summon` con NBT | non chiama `finalizeSpawn` | nei test il mob resta senza equipaggiamento: evocarlo senza NBT |
+
+## Mod di draghi con motore di rendering proprio, NeoForge 1.21.1 -> Fabric 1.21.4 (20/12/2026; verificato in gioco, modpack compreso)
+
+| Tema | Nota |
+| --- | --- |
+| Tasti condivisi nel modpack | Icy's Better Horses (annulla `KeyMapping.click/set`), Keybind Fix (dentro Wall Jump) e VS2 fanno scattare **tutte** le azioni dello stesso tasto: un tasto del mod apre anche schermate altrui e `clickCount` può salire di 2. Soluzione: mixin `priority = 500` su `click`/`set` (a HEAD gira prima chi ha priorità bassa) e contatore proprio in `consumeClick` |
+| Salto di una cavalcatura mossa dal client | la velocità impostata anche dal server torna al client e dimezza il salto: sul server azzerarla |
+| GameTest: mondo predefinito | non ha strutture: `findNearestMapStructure` non trova nulla. Usare `worldBuilder().setUseConsistentSettings(false)` e un villaggio come controllo |
+| GameTest: comparse naturali | i generatori di una mod possono ignorare gli spettatori: `gamemode creative` e `tick sprint` |
+| GameTest: `tp @e ~ ~ ~` dal server | `~` è relativo alla console (0, -60, 0), non al mob |
+| `Services.isProduction()` | oggetti che compaiono solo in sviluppo non sono bug: contare gli oggetti anche nella copia di produzione |
+| Parità | confrontare l'elenco dei file non-class del jar originale con quello del port, non solo le classi |
+
+## Mod di illager, Forge 1.20.1 -> Fabric 1.21.4 (22/12/2026; verificato compilando e in gioco)
+
+| Prima | 1.21.4 | Note |
+| --- | --- | --- |
+| `TamableAnimal.createMobAttributes()` | `Animal.createAnimalAttributes()`; per un `Animal` con attributi da `Monster` aggiungere `TEMPT_RANGE` | crash al primo tick dell'IA |
+| `broadcastEntityEvent(this, id)` con id 21, 35, 63 | ids riservati in `ClientPacketListener` (guardiano, totem, sniffer): usare numeri liberi, es. 90 | `ClassCastException` sul client e disconnessione |
+| Particella registrata senza `particles/<id>.json` | crash alla comparsa (`this.sprites is null`) | controllare che ogni id abbia il json |
+| `broadcastBreakEvent` | `onEquippedItemBroken(Item, EquipmentSlot)` | |
+| `dropExperience()`, `dropEquipment()`, `dropAllDeathLoot(src)`, `customServerAiStep()`, `applyRaidBuffs(int, boolean)` | primo parametro `ServerLevel` (`dropExperience(ServerLevel, @Nullable Entity)`) | |
+| `getDimensions(Pose)` da sovrascrivere | `getDefaultDimensions(Pose)`, protected | |
+| `checkInsideBlocks` / `tryCheckInsideBlocks` | `applyEffectsFromBlocks()` | |
+| `performCrossbowAttack` con balestra propria | trova solo quella vanilla: `performShooting(level, this, hand, stack, 1.6F, inaccuracy, target)` | |
+| `forge:step_height` | `Attributes.STEP_HEIGHT` | |
+| `ParticleTypes.ENTITY_EFFECT` con rgb nella velocità | `ColorParticleOption.create(ENTITY_EFFECT, r, g, b)` | |
+| Modello con genitore `builtin/entity` | il genitore non esiste più: toglierlo, `minecraft:special` nella definizione dell'oggetto e una texture `particle` | |
+| Mob cavalcato con `noPhysics` (volanti alla Vex) | deve essere false mentre è cavalcato | il server rifiuta ogni movimento che entra in un blocco: la cavalcatura resta ferma |
+| Spinta data dal server a un mob cavalcato da un giocatore | `setDeltaMovement` + `hurtMarked = true` | lo muove il client di chi cavalca |
+
+## Mod di dinosauri con libreria, 1.21.1 -> Fabric 1.21.4 (22/12/2026; verificato in gioco, modpack compreso)
+
+| Prima | 1.21.4 | Note |
+| --- | --- | --- |
+| Interfaccia della mod con un metodo che ha lo **stesso nome** di uno vanilla (`Pet.isOwnedBy` soddisfatto da `TamableAnimal`) | dare al metodo un nome proprio che delega | in sviluppo funziona, nel jar finale `AbstractMethodError`: il remapper rinomina solo il metodo vanilla. Cercarli **sempre** con `testkit/check_clash.sh` |
+| Stato di resa `LivingEntityRenderState` per un'entita non vivente | usare un `EntityRenderState` | Accessories fa il cast dell'entita a `LivingEntity`: crash solo nel modpack |
+| Override di `tickRidden` senza `super` | chiamare `super.tickRidden` | in vanilla e vuoto, ma PowerKeys guida i mob da li |
+| `minecraft:generic.armor` e simili nei JSON (ricette, progressi) | `minecraft:armor` | l'intero file viene scartato |
+| Sottoclasse di `BlockItem` registrata a mano | `properties.useBlockDescriptionPrefix()` | senza, il nome e `item.*` invece di `block.*` |
+| `GameRenderer.getFov` | restituisce `float` | cambia il tipo dei `@ModifyReturnValue` |
+| `LevelRenderer.renderLevel` | `(GraphicsResourceAllocator, DeltaTracker, boolean, Camera, GameRenderer, Matrix4f, Matrix4f)` | frame graph: particelle e traslucidi sono dentro lambda |
+| `Camera.setup` | quattro `setRotation(FF)` (ramo dei nuovi vagoncini) | la vista invertita e l'ordinal 2 |
+| `AbstractArrow.tick` | un solo `Vec3.horizontalDistance` | togliere l'ordinal |
+| Tinta della lightmap con `NativeImage.setPixelRGBA` | calcolata da uno shader | |
+| Logica di `Boat` | `AbstractBoat` | |
+| `EntityRenderer.renderLeash` | statico, con `LeashState`; `extractRenderState` riempie `leashState` | |
+| Riquadro per il culling | `EntityRenderer.getBoundingBoxForCulling` | |
+| `GuiGraphics.renderTooltipInternal` | un parametro `ResourceLocation` in piu (stile del tooltip) | |
+
+`mixincheck` non controlla ordinal, tipo di ritorno di `@ModifyReturnValue` ne tutti i descrittori: usare anche
+`check_ordinals.py` e avviare in sviluppo con l'audit. GameTest: pavimento in bedrock, le mosse dei mob scavano.
+
+Immersive Portals cambia dimensione con `entity.remove(CHANGED_DIMENSION)` e una copia con lo stesso UUID (vanilla usa
+`setRemoved`): un override di `remove` che libera registri o contatori deve escludere `CHANGED_DIMENSION` (una mod spariva).

@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "name": "Port mixin audit (TEST ONLY)",
   "description": "Test helper: loads every class targeted by the selected mixin configs after startup and reports failures. Not for normal play.",
-  "license": "MIT",
+  "license": "GPL-3.0",
   "environment": "*",
   "entrypoints": { "main": ["mcport.audit.AuditMod"] },
   "depends": { "fabricloader": ">=0.16.0", "fabric-lifecycle-events-v1": "*" }

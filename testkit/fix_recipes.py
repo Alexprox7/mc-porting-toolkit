@@ -15,7 +15,8 @@ n = 0
 for p in [f for d in sys.argv[1:] for f in sorted(pathlib.Path(d).rglob('*.json'))]:
     raw = p.read_bytes().decode('utf-8'); r = json.loads(raw)
     if 'ingredients' in r: r['ingredients'] = [ing(x) for x in r['ingredients']]
-    if 'ingredient' in r: r['ingredient'] = ing(r['ingredient'])
+    for k in ('ingredient', 'template', 'base', 'addition'):  # the last three: smithing
+        if k in r: r[k] = ing(r[k])
     if 'key' in r: r['key'] = {k: ing(v) for k, v in r['key'].items()}
     if isinstance(r.get('result'), dict) and 'item' in r['result']:  # 1.21.2: result item -> id
         r['result'] = {('id' if k == 'item' else k): v for k, v in r['result'].items()}

@@ -6,17 +6,17 @@
 
 Strumenti per portare mod di Minecraft Java da una versione o da un loader all'altro, pensati per lavorare con Claude
 Code. Nascono da porting veri verso **1.21.4 Fabric**: Valkyrien Skies 2 + Eureka, Immersive Portals, Rats, Icy's Better
-Horses, Mowzie's Mobs.
+Horses, Mowzie's Mobs, Illagers+ e altri tre porting privati.
 
 ## Cosa c'è
 
 | Parte | Cosa fa |
 |---|---|
 | [`claude/skills/minecraft-porting/`](claude/skills/minecraft-porting/SKILL.md) | la skill: flusso a fasi, regole di sicurezza, tabelle dei cambi di API già scoperti, mixin, da NeoForge a Fabric |
-| `claude/agents/` | sei subagenti per il lavoro meccanico: ricerca delle fonti, firme, log di build, correzioni in serie, mixin, test |
+| `claude/agents/` | sei subagenti per il lavoro meccanico: ricerca delle fonti, firme, log di build, correzioni in serie, mixin, test. Usano gli alias `sonnet` e `haiku`, con l'effort già impostato |
 | `mcport.py` | trova le rinomine tra due versioni, applica quelle sicure e riassume gli errori rimasti |
 | [`testkit/`](testkit/README.md) | controlli statici dei mixin e test automatici in gioco, anche in una copia del modpack |
-| `tests/` | test di `mcport.py` |
+| `tests/` | test di `mcport.py` e di `check_traps.py` |
 
 `mcport.py` e gli script Python si possono usare anche senza Claude.
 
@@ -58,10 +58,15 @@ python mcport.py report <log di build> --table renames.json --project <progetto>
 
 Un mixin che compila può comunque non funzionare. Nell'ordine:
 
-1. `mixincheck.py`, `check_shadows.py`, `check_locals.py`, `check_aw.py`: controlli senza avviare il gioco;
+1. `check_clash.sh`, `check_traps.py`, `mixincheck.py`, `check_shadows.py`, `check_locals.py`, `check_aw.py`,
+   `check_ordinals.py`: controlli senza avviare il gioco, in pochi secondi;
 2. `mixin-audit/`: mod di test che carica tutte le classi bersaglio e segnala i mixin rotti;
 3. `functional-test/`: modello di test in gioco con screenshot;
-4. `prepare-prod.sh` e `make_test_instance.ps1`: copie di prova del modpack. L'istanza vera viene solo letta.
+4. `prepare-prod.sh` e `make_test_instance.ps1`: copie di prova del modpack. L'istanza vera viene solo letta;
+5. `run_modpack.sh`: un comando solo per copia, avvio e risultato del test nel modpack.
+
+Se la mod non ha il sorgente (e la licenza ti permette di lavorarci), parti da `testkit/decompiled/` e da
+[`decompiled-jars.md`](claude/skills/minecraft-porting/references/decompiled-jars.md).
 
 ## Cosa aspettarsi
 
@@ -73,6 +78,12 @@ Un mixin che compila può comunque non funzionare. Nell'ordine:
 | Rats 1.21.1 → 1.21.4 | 2472 → 2442 |
 
 Toglie la parte noiosa, non il porting: se sono cambiati la struttura o il rendering, il lavoro resta manuale.
+
+## Novità del 22/12/2026
+
+- Lezioni di altri cinque lavori: jar senza sorgente, difetti che nascono tra due mod, mod con motore di rendering proprio.
+- `check_traps.py` e `check_clash.sh`: trovano subito errori che prima uscivano solo nel modpack completo.
+- Indicazioni per **Opus 5.6 e Sonnet 5.6**. Gli alias li usano da Claude Code 2.1.354 in poi (`claude update`).
 
 ## Limiti
 
@@ -87,5 +98,4 @@ Fabric nella cartella `mappings/`, esclusa da git: non caricarla da nessuna part
 
 ## Licenza
 
-**MIT** ([LICENSE](LICENSE)): puoi usare, modificare e ridistribuire il progetto, mantenendo l'avviso di copyright. Non copre
-i mapping scaricati da `fetch`, che restano sotto i termini di Mojang. Progetto non affiliato a Mojang, Microsoft, Anthropic o agli autori delle mod citate.
+Nessuna licenza è stata ancora scelta. Progetto non affiliato a Mojang, Microsoft, Anthropic o agli autori delle mod citate.

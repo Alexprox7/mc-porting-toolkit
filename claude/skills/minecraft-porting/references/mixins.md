@@ -26,6 +26,11 @@ diventato `float` in 1.21.2). Da dicembre 2026 `mixincheck` lo segnala (`RETURN 
 target leggibile: dopo un salto di versione rileggi comunque con javap ogni `CallbackInfoReturnable` e
 `@ModifyReturnValue`.
 
+Dopo una decompilazione resta spesso qualche nome intermediary (`field_1234`) **dentro le stringhe** dei mixin: compila lo
+stesso (una mod: 65). `check_traps.py` li elenca; `method_1234` va bene solo se è una lambda vanilla.
+`check_ordinals.py` controlla gli `ordinal`, che `mixincheck` ignora. Ordine tra mod sullo stesso punto:
+`@Inject(order = ...)` (predefinito 1000: 500 gira prima, 2000 dopo).
+
 Per leggere una firma: `bash $HOME/mc-porting-toolkit/testkit/jp.sh -v 1.21.4 -g <regex> <classe>`.
 
 ## 2. Audit a runtime (nel modpack)
@@ -43,6 +48,8 @@ compilato dentro: funziona in sviluppo e in produzione, su qualunque versione co
 
 | Mod | Problema | Soluzione usata |
 | --- | --- | --- |
+| Icy's Better Horses, Keybind Fix (dentro Wall Jump), VS2 | fanno scattare **tutte** le azioni dello stesso tasto; `clickCount` può salire di 2 | mixin `priority = 500` su `KeyMapping.click`/`set`, contatore proprio in `consumeClick` (una mod) |
+| Accessories | fa il cast dell'entità a `LivingEntity` se lo stato di resa è `LivingEntityRenderState` | `EntityRenderState` per le entità non viventi (lo trova `check_traps.py`) |
 | VMP | `@Overwrite` di `ChunkMap.tick()` | mixin vanilla con `require = 0` + mixin `@Pseudo` su `com.ishland.vmp.common.playerwatching.NearbyEntityTracking` |
 | Sodium 0.6.13 | sostituisce il rendering dei chunk | mixin dedicati nel pacchetto `mod_compat/sodium` (VS2) |
 | Iris + Complementary, Distant Horizons | pipeline di rendering propria | testare con shader attivi e disattivi, e con DH (vedi Immersive Portals) |
