@@ -21,7 +21,9 @@ fabricApi {
         enableClientGameTests = true
         eula = false
     }
-}''',
+}
+// as in the modpack copy (run_modpack.sh): without it the run can stall
+tasks.matching { it.name == 'runClientGameTest' }.configureEach { jvmArgs("-Dfabric.client.gametest.disableNetworkSynchronizer=true") }''',
     'remapGametestJar': '''
 // TEST-ONLY: game tests remapped to intermediary for the modpack copy (prepare-prod.sh -t build/libs/*-gametest.jar)
 def gametestDevJar = tasks.register('gametestDevJar', Jar) {

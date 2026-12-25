@@ -9,6 +9,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
 
 /**
@@ -25,6 +26,8 @@ import net.minecraft.world.level.block.Blocks;
  *    jar still loads without them;
  *  - a mob with a death animation stays alive for a while after /kill: use discard() in tests;
  *  - TestInput.pressKey presses and releases in the same tick: use holdKeyFor to be seen by isDown();
+ *  - the next run deletes the screenshots of this one: copy them at once;
+ *  - with Distant Horizons use viewDistance(5) to (8): farther, it waits for the near chunks and the horizon never starts;
  *  - log every measurement, so a failed run still says how far it got.
  */
 public class PortClientGameTest implements FabricClientGameTest {
@@ -58,11 +61,22 @@ public class PortClientGameTest implements FabricClientGameTest {
 
     private static boolean modLoaded(String id) { return FabricLoader.getInstance().isModLoaded(id); }
 
-    /** Waits (at most maxTicks) until the server ticks entities at pos and at the bottom of its column; logs instead of failing. */
+    /** The server learns the new distance only from broadcastOptions(). */
+    private static void viewDistance(ClientGameTestContext ctx, int chunks) {
+        ctx.runOnClient(mc -> { mc.options.renderDistance().set(chunks); mc.options.broadcastOptions(); });
+        ctx.waitTicks(5);
+    }
+
+    /** Waits (at most maxTicks) until the server ticks entities at pos and at the bottom of its column; logs instead of failing.
+     *  Stops at once if no player is near enough: those chunks would never tick (move the player first). */
     private static void waitChunks(ClientGameTestContext ctx, TestSingleplayerContext sp, BlockPos pos, int maxTicks) {
         for (int t = 0; t < maxTicks; t += 5) {
             if (sp.getServer().computeOnServer(s -> s.overworld().isPositionEntityTicking(pos)
                     && s.overworld().isPositionEntityTicking(pos.atY(s.overworld().getMinY())))) return;
+            if (sp.getServer().computeOnServer(s -> {
+                int far = Math.min(s.getPlayerList().getViewDistance(), s.getPlayerList().getSimulationDistance());
+                return s.overworld().players().stream().noneMatch(p -> p.chunkPosition().getChessboardDistance(new ChunkPos(pos)) <= far);
+            })) { log("WARN " + pos + " is out of the view distance of every player: not waiting"); return; }
             ctx.waitTicks(5);
         }
         log("WARN chunks at " + pos + " still not ticking after " + maxTicks + " ticks");

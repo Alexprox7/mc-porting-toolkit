@@ -25,6 +25,7 @@ while [ $# -gt 0 ]; do case "$1" in
 RUN="$(realpath -m "$RUN")"   # resolved without creating it: check first, write after
 case "$RUN/" in *PrismLauncher/instances/*|"$SRC"/*) echo "refusing: $RUN is inside a Prism instance; use a run-prod folder of the port"; exit 1 ;; esac
 [ -d "$SRC/mods" ] || { echo "modpack not found: $SRC"; exit 1; }
+OLD="$(cat "$RUN/modpack-$SET.txt" 2>/dev/null || true)"   # read before cleaning
 if [ $CLEAN = 1 ]; then
   case "$(basename "$RUN")" in run*) rm -rf "$RUN"; echo "cleaned $RUN" ;; *) echo "refusing -c: $RUN does not start with run"; exit 1 ;; esac
 fi
@@ -41,6 +42,10 @@ esac
 n=0; for f in "$SRC"/mods/*.jar; do   # *.jar only: mods disabled in Prism (.jar.disabled) stay out
   if basename "$f" | grep -qE "$PAT"; then cp "$f" "$MODS/"; n=$((n+1)); fi
 done
+(cd "$MODS" && md5sum ./*.jar | sed "s# [ *]\./#  #" | sort -k2) > "$RUN/modpack-$SET.txt"
+if [ -n "$OLD" ] && ! DIFF="$(diff <(echo "$OLD") "$RUN/modpack-$SET.txt")"; then   # an updated mod can move what a compat mixin hooks
+  echo "MODPACK CHANGED since the last launch here (< before, > now):"; echo "$DIFF" | grep '^[<>]' | sed -E 's/ [0-9a-f]{32} +/ /'
+fi
 modid() { unzip -p "$1" fabric.mod.json 2>/dev/null | tr -d '\r' | grep -m1 -oE '"id"[[:space:]]*:[[:space:]]*"[^"]+"' | sed -E 's/.*"([^"]+)"$/\1/'; }
 for j in "${JARS[@]}"; do
   id=$(modid "$j")

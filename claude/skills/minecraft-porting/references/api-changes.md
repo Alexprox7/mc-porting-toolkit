@@ -424,3 +424,14 @@ Test nel modpack: Breeze Spawn cambia il 10% dei Blaze in Breeze, quindi un `/su
   **`BadOmenLevel`** (anche se il campo è `raidOmenLevel`). Serve un POI del villaggio occupato (letto + `PoiManager.take`) e un pavimento su
   cui i mob nascono: sul **bedrock** non nasce nulla e l'incursione si ferma.
 - Più mod aggiungono mob in coda a `Raid.spawnGroup` con `joinRaid`: per decidere chi entra basta un solo `@Inject` in testa a `joinRaid`.
+
+### 1.21.1 → 1.21.4 — Mod di generazione del mondo (25/12/2026; fonte: javap, caricamento dei dati, gametest in sviluppo)
+
+- `ChunkGenerator.applyCarvers` ha perso un parametro; il resto delle API del generatore è uguale. L'argomento di `shift_a`/`shift_b` è un
+  **rumore**, non una density function. Un file di density function non può essere solo una stringa. Il campo carvers dei biomi è una lista.
+- **Aggiungere biomi a un generatore esistente cambia alberi e minerali ovunque**: il loro numero casuale dipende dal posto nell'elenco
+  `featuresPerStep`, fatto da tutti i biomi. `generator.validate()` prima di aggiungerli fissa l'elenco vecchio.
+- **Confrontare due mondi**: fermarsi a `ChunkStatus.CARVERS`. I chunk finiti cambiano anche tra due mondi uguali senza mod (ordine dei thread).
+- Una cache per nodo dentro `NoiseChunk` si paga per ogni chunk in generazione: crearla al primo uso (qui 16 MB → 0,5–1,1 MB, prima finiva la memoria).
+- Mappe e tempi senza avviare il gioco: un piccolo programma a parte (carica i registri veri in 2 s, disegna, misura, conta i biomi).
+- Il gametest Fabric cancella le schermate del lancio prima: copiarle subito.

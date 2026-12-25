@@ -6,7 +6,8 @@ locali, niente download. JDK 21 in `JAVA_HOME`.
 
 | Strumento | A cosa serve | Esempio |
 | --- | --- | --- |
-| `static_all.sh` | **tutti i controlli statici in un comando**, in parallelo e per ogni modulo, con il classpath chiesto a Gradle; esce con 1 se uno fallisce. Va lanciato dopo una build (`-g`: richiede di nuovo il classpath a Gradle) | `bash static_all.sh port -v 1.21.4` |
+| `static_all.sh` | **tutti i controlli statici in un comando**, in parallelo e per ogni modulo, con il classpath chiesto a Gradle; esce con 1 se uno fallisce. Va lanciato dopo una build (`-g`: richiede di nuovo il classpath a Gradle; `-m <cartella mods>`: jar con cui confrontare i mixin su altre mod, di norma `run-prod/mods`) | `bash static_all.sh port -v 1.21.4` |
+| `check_log.sh` | difetti che i test non vedono: mixin rotti in un thread a parte, errori ripetuti senza fine, log enorme. `run_modpack.sh` lo chiama da solo | `bash check_log.sh prod.log` |
 | `logsum.py` | avvisi ed errori di un log raggruppati e contati; con un secondo log mostra solo le differenze | `python logsum.py nuovo.log vecchio.log -g mymod` |
 | `jp.sh` | `javap` su Minecraft con nomi Mojang: firma vera di una classe | `bash jp.sh -v 1.21.4 -g hurt net.minecraft.world.entity.Entity` |
 | `mixincheck.py` | controllo statico dei mixin contro il bytecode (metodi, punti `@At`, parametri, tipo di `CallbackInfoReturnable<T>`) | `python mixincheck.py src/main/java src/main/resources/mod.mixins.json --mc 1.21.4` |

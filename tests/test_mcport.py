@@ -1,5 +1,5 @@
 """Self-contained tests for mcport (fixtures in temp dirs). Run: python -m unittest discover -s tests"""
-import sys, tempfile, unittest
+import subprocess, sys, tempfile, unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -307,6 +307,26 @@ class TrapsTest(unittest.TestCase):
             found = list(check_traps.scan(t))
         self.assertEqual([l.split(': ')[0] for l in found],
                          ['src/Bad.java:3', 'src/Bad.java:4', 'src/Bad.java:5', 'src/M.java:2', 'src/R.java:2', 'src/r.json:1'])
+
+
+
+class MixinCheckTest(unittest.TestCase):
+    def test_local_before_callback_info(self):
+        script = Path(__file__).resolve().parents[1] / 'testkit' / 'mixincheck.py'
+        with tempfile.TemporaryDirectory() as t:
+            write(t, 'src/p/M.java', '''package p;
+@Pseudo
+@Mixin(targets = "absent.Mod")
+class M {
+    @Inject(method = "a", at = @At("HEAD"))
+    private void bad(@Local(ordinal = 0) int n, CallbackInfo ci) {}
+    @Inject(method = "a", at = @At("HEAD"))
+    private void good(CallbackInfoReturnable<Integer> ci, @Local int n) {}
+}''')
+            write(t, 'm.json', '{"package": "p", "mixins": ["M"]}')
+            r = subprocess.run([sys.executable, str(script), t + '/src', t + '/m.json', '--', 'none.jar'], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 1, r.stderr)
+        self.assertEqual([l for l in r.stdout.splitlines() if 'BEFORE' in l], ['M: L5 @Local/@Share BEFORE CallbackInfo: they must come after it'])
 
 
 if __name__ == '__main__':

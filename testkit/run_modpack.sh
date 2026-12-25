@@ -22,6 +22,7 @@ export JAVA_HOME="${JAVA_HOME:?set JAVA_HOME to a JDK 21}"
 export JAVA_TOOL_OPTIONS="-Dfabric.client.gametest -Dfabric.client.gametest.disableNetworkSynchronizer=true -Xmx6G $JVM"
 rc=0; (cd "$P" && timeout "$LIMIT" ./gradlew runProductionModpackClient --console=plain "${G[@]}") > "$LOG" 2>&1 || rc=$?
 grep -E "TEST\] .*(FAIL|SUMMARY|RESULT|ALL PASSED)|AUDIT\] RESULT|[Gg]ame crashed|has crashed|Incompatible mods|Mixin apply failed|^BUILD" "$LOG" | cut -c1-300 | awk '!s[$0]++' | tail -40 || true
+bash "$HERE/check_log.sh" "$LOG" || [ $rc != 0 ] || rc=3   # green tests do not see a mod that broke in its own thread
 grep -qE "TEST\] .*(FAIL|SUMMARY|RESULT|ALL PASSED)|AUDIT\] RESULT" "$LOG" || echo "== INCOMPLETE: no final result line, the suite stopped halfway"
-echo "== done: exit $rc$([ $rc = 124 ] && echo ' (timeout)'), PASS $(grep -c 'TEST\] PASS' "$LOG" || true), log $LOG"
+echo "== done: exit $rc$([ $rc = 124 ] && echo ' (timeout)'; [ $rc = 3 ] && echo ' (tests ended, but the log has broken mixins or endless errors)'), PASS $(grep -c 'TEST\] PASS' "$LOG" || true), log $LOG"
 exit $rc

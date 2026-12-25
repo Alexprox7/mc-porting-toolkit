@@ -7,7 +7,8 @@ Dopo che compila, fai sempre i due controlli qui sotto.
 ## 1. Controllo statico
 
 **In breve**: `bash testkit/static_all.sh <progetto Gradle>` li lancia tutti, per ogni modulo, con il classpath vero. Sotto, i singoli
-controlli, utili per approfondire una segnalazione.
+controlli, utili per approfondire una segnalazione. I mixin su altre mod sono confrontati con i jar di `run-prod/mods`: una riga
+`INFO … TARGET CLASS NOT FOUND` vuol dire che quel mixin **non** è stato controllato.
 
 Script: `$HOME/mc-porting-toolkit/testkit/mixincheck.py` (copia generalizzata di quello di Eureka/IP; non serve copiarlo nel progetto).
 

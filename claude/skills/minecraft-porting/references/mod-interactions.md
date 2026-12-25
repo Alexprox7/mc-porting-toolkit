@@ -40,3 +40,11 @@ Fonte: un motore proprio (20/12/2026).
 - Tieni il percorso di riserva su CPU della mod e **scrivi nel log quale percorso è attivo**: in sviluppo e con Iris può essere
   diverso (`skinnedFeedback` falso in sviluppo, vero nel modpack).
 - Il percorso con Iris si verifica solo nella copia del modpack con shader attivi, guardando le immagini.
+
+### Distant Horizons e generatori modificati (25/12/2026)
+
+- Con `SURFACE_THEN_CHUNKS` l'orizzonte veloce legge `RandomState.router().finalDensity()` senza passare dal generatore: un mixin sul generatore
+  lì non si vede. In 3.5.0: `DhRoughSurfaceHeightFinder` (altezze) e `DhRoughSurfaceBlockFinder` (blocchi); in 3.4.1 classi diverse.
+- Un mixin rotto su una classe di DH non manda in crash: la sua coda riprova all'infinito, l'orizzonte resta vuoto e il registro cresce (1 GB).
+  Nel gametest cercare "tick loop, error". In un `@Inject` i parametri `@Local` vanno **dopo** `CallbackInfo`.
+- Nei test: visuale di 5-8 chunk, altrimenti DH aspetta i chunk vicini. Dopo `renderDistance().set(n)` serve `broadcastOptions()`.

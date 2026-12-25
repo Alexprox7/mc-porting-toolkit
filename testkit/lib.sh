@@ -1,7 +1,12 @@
 #!/usr/bin/env bash
 # Shared helpers for the testkit scripts (Git Bash). Source it: . "$(dirname "$0")/lib.sh"
 # Everything is looked up in the local Gradle caches: nothing is downloaded.
-JDK="${JAVA_HOME:?set JAVA_HOME to a JDK 21}"
+JDK="${JAVA_HOME:-$(dirname "$(dirname "$(readlink -f "$(command -v javac)")")")}"   # a JDK 21
+SEP=";"
+if ! command -v cygpath >/dev/null; then   # Linux (cloud sessions): same paths, ":" in the classpath
+  cygpath() { echo "${@: -1}"; }; SEP=":"
+fi
+command -v python >/dev/null || python() { python3 "$@"; }
 H="$(cygpath -m "$HOME")"
 G="$H/.gradle/caches/modules-2/files-2.1"
 LOOM="$H/.gradle/caches/fabric-loom"

@@ -215,3 +215,23 @@ Note dal porting di Icy's Better Horses (17/12):
   liste (`widgets(...)` nel modello sì).
 - In singleplayer i pacchetti non passano dai byte: prova codifica e decodifica (`MobTest.throughBytes`).
 - Cerca dentro i jar delle mod con uno script mirato, mai `find /`: percorre tutto il disco.
+
+## Lezioni da un porting di generazione del mondo (25/12/2026)
+
+- **"ALL PASSED" non basta**: un mixin rotto su Distant Horizons falliva in un thread suo e il test risultava verde. Ora `check_log.sh` lo
+  controlla a fine lancio (`run_modpack.sh` lo chiama da solo; funziona anche su un log vecchio).
+- **Mixin su altre mod prima di avviare**: `static_all.sh` li confronta con i jar di `run-prod/mods` (o di `-m <cartella>`). Dopo un
+  aggiornamento di una mod nel modpack rilancialo: dice subito se il punto d'aggancio non c'è più.
+- Nei test cambia la visuale con `viewDistance(...)` del modello: senza `broadcastOptions()` il server resta alla distanza vecchia.
+- **Mod che toccano la generazione**: stesso seed, fermarsi a `ChunkStatus.CARVERS`, e come controllo confrontare anche due mondi **senza**
+  la mod: se il controllo dà differenze, il confronto non dimostra nulla.
+- Se un lancio nel modpack dura 10 minuti, prima crea una sezione dedicata che fallisca subito, poi ripeti.
+
+## Claude Code nel cloud (facoltativo)
+
+Preparato e **mai provato in una sessione cloud** (25/12/2026). Funzionano su Linux gli aiuti comuni (`lib.sh`) e `check_log.sh`; `static_all.sh` è
+adattato ma non provato. Restano sul PC il gametest, il modpack, gli shader.
+- La skill deve stare nel repository del porting: copia `.claude/skills/minecraft-porting` e il testkit. Repository privato se la mod è privata.
+- Domini da aggiungere all'ambiente (accesso Limited): `maven.fabricmc.net`, `meta.fabricmc.net`, `piston-meta.mojang.com`,
+  `piston-data.mojang.com`, `libraries.minecraft.net`, `resources.download.minecraft.net`, `*.modrinth.com`.
+- Carica spesso il lavoro su GitHub: i file non caricati si perdono quando la macchina viene eliminata.

@@ -82,7 +82,9 @@ Senza sorgente: segui `references/decompiled-jars.md` (rimappatura, Vineflower, 
 
 ## Strumenti
 
-**Un comando per il test nel modpack**: `testkit\run_modpack.sh` (turno, copia pulita, lancio, righe di esito).
+**Un comando per il test nel modpack**: `testkit\run_modpack.sh` (turno, copia pulita, lancio, righe di esito). Avvisa se le mod del
+modpack sono cambiate dal lancio prima e fallisce se nel log c'è un mixin rotto o un errore senza fine, anche con i test verdi.
+**Mixin su un'altra mod**: il primo lancio nel modpack deve solo caricare il mondo e leggere quegli errori, prima di ogni altra prova.
 
 Kit di test e helper: `$HOME/mc-porting-toolkit/testkit/` (vedi il suo
 `README.md`): mixincheck, controlli di `@Shadow`/`@Local`/access widener, audit dei mixin a runtime, modello di

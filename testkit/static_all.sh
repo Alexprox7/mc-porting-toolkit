@@ -1,18 +1,19 @@
 #!/usr/bin/env bash
 # All the static checks of a compiled port in one go, in parallel, for every module of the Gradle build.
-# Usage: static_all.sh <Gradle project> [-v 1.21.4] [-g]     run it after a build; -g: ask Gradle for the classpath again
+# Usage: static_all.sh <Gradle project> [-v 1.21.4] [-g] [-m <mods folder>]     run it after a build; -g: ask Gradle for the classpath again
 # Reads fabric.mod.json for mixin configs and access widener. Writes only to a temp folder (path printed at the end).
+# -m: mixins on other mods are checked against its jars (default: the project's run-prod/mods, the last copy of the modpack).
 # Exit 1 if a check fails. check_traps and lost_overrides are lists to read, not failures.
 HERE="$(cd "$(dirname "$0")" && pwd)"; . "$HERE/lib.sh"; export JAVA_HOME="$JDK"
-P=""; V=1.21.4; FRESH=""
-while [ $# -gt 0 ]; do case "$1" in -v) V="$2"; shift 2 ;; -g) FRESH=1; shift ;; -*) echo "unknown option $1"; exit 1 ;; *) P="$1"; shift ;; esac; done
-[ -f "$P/gradlew" ] || { sed -n 2,6p "$0"; exit 1; }
-P="$(cd "$P" && pwd)"; MC="$(mcjar "$V")" || exit 1
+P=""; V=1.21.4; FRESH=""; MODS=""
+while [ $# -gt 0 ]; do case "$1" in -v) V="$2"; shift 2 ;; -g) FRESH=1; shift ;; -m) MODS="$2"; shift 2 ;; -*) echo "unknown option $1"; exit 1 ;; *) P="$1"; shift ;; esac; done
+[ -f "$P/gradlew" ] || { sed -n 2,7p "$0"; exit 1; }
+P="$(cd "$P" && pwd)"; MODS="${MODS:-$P/run-prod/mods}"; if [ -d "$MODS" ]; then MODS=(--mods "$(cygpath -m "$MODS")"); else MODS=(); fi; MC="$(mcjar "$V")" || exit 1
 OUT="${TMPDIR:-/tmp}/static_all-$(echo "$P" | md5sum | cut -c1-8)"; mkdir -p "$OUT"; rm -rf "$OUT"/m[0-9]*
 if [ -n "$FRESH" ] || [ ! -s "$OUT/cp.txt" ] || [ -n "$(find "$P" -maxdepth 2 -name '*.gradle' -newer "$OUT/cp.txt")" ]; then
   cat > "$OUT/cp.gradle" <<'G'
 allprojects { afterEvaluate { p -> if (p.extensions.findByName('sourceSets')) p.tasks.register('mcportClasspath') {
-  doLast { println 'MCPORT-CP|' + p.projectDir + '|' + p.sourceSets.main.runtimeClasspath.files.findAll { it.exists() }.join(';') } } } }
+  doLast { println 'MCPORT-CP|' + p.projectDir + '|' + p.sourceSets.main.runtimeClasspath.files.findAll { it.exists() }.join(File.pathSeparator) } } } }
 G
   (cd "$P" && ./gradlew -I "$(cygpath -m "$OUT/cp.gradle")" mcportClasspath --offline -q --console=plain) > "$OUT/gradle.log" 2>&1 || { tail -20 "$OUT/gradle.log"; exit 1; }
   grep '^MCPORT-CP|' "$OUT/gradle.log" | tr -d '\r' > "$OUT/cp.txt"
@@ -33,8 +34,8 @@ for x in m.get('mixins',[]): print(sys.argv[1]+'/'+(x if isinstance(x,str) else 
   run lost_overrides "$JDK/bin/java" "$(cygpath -m "$HERE/CheckLostOverrides.java")" "$C" "$(cygpath -m "$OUT/m$n/cp")"
   [ -z "${CFG[0]}" ] || run check_aw python -X utf8 "$HERE/check_aw.py" "$R/${CFG[0]}" --mc "$V"
   if [ ${#CFG[@]} -gt 1 ]; then
-    IFS=';' read -ra JARS <<< "$cp"; JARS=($(printf '%s\n' "${JARS[@]}" | grep '\.jar$' | grep -v 'minecraft-merged' | tr '\\' '/' | grep -E 'remapped_mods|devlibs|dev-libs' | grep -v ' '))
-    run mixincheck python -X utf8 "$HERE/mixincheck.py" "$J" "${CFG[@]:1}" --mc "$V" -- "${JARS[@]}"
+    IFS="$SEP" read -ra JARS <<< "$cp"; JARS=($(printf '%s\n' "${JARS[@]}" | grep '\.jar$' | grep -v 'minecraft-merged' | tr '\\' '/' | grep -E 'remapped_mods|devlibs|dev-libs' | grep -v ' '))
+    run mixincheck python -X utf8 "$HERE/mixincheck.py" "$J" "${CFG[@]:1}" --mc "$V" "${MODS[@]}" -- "${JARS[@]}"
     run check_shadows python -X utf8 "$HERE/check_shadows.py" "$J" --mc "$V"
     run check_locals python -X utf8 "$HERE/check_locals.py" "$J" --mc "$V"
     run check_ordinals python -X utf8 "$HERE/check_ordinals.py" "$J" --jar "$MC"

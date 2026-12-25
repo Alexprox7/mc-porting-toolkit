@@ -1,12 +1,14 @@
 # Static check of Mixin injection points against target bytecode (javap).
 # usage: python mixincheck.py <java_src_root> <mixins.json> [<mixins.json>...] -- <classpath jars...>
 #    or: python mixincheck.py <java_src_root> <mixins.json>... --mc 1.21.4 [-- <extra jars...>]
+#    --mods <folder>: the @Pseudo targets missing from the classpath are looked up in its jars (a copy of the modpack: run-prod/mods);
+#        their intermediary names are translated with the Loom mappings of --mc
 #        (--mc takes the Mojang-named Minecraft jar from the Loom cache; add mod jars for compat mixins)
 # Exit code 1 when problems are found.
 # Copied from the VS2/Eureka port (eureka-fabric-1.21.4/tools/mixin-check), paths made parameters.
 # Reports: missing target classes, missing `method=` selectors, @At(INVOKE/FIELD/NEW) targets not found
 # in the selected method bodies. Heuristic source parsing: review flagged items by hand.
-import json, os, re, subprocess, sys
+import json, os, re, subprocess, sys, zipfile
 
 import glob
 JAVAP = os.path.join(os.environ['JAVA_HOME'], 'bin', 'javap') if 'JAVA_HOME' in os.environ else 'javap'
@@ -14,10 +16,15 @@ args = sys.argv[1:]
 mc = None
 if '--mc' in args:
     i = args.index('--mc'); mc = args[i + 1]; del args[i:i + 2]
+mods = None
+if '--mods' in args:
+    i = args.index('--mods'); mods = args[i + 1]; del args[i:i + 2]
 sep = args.index('--') if '--' in args else len(args)
 src_root, jsons, jars = (args or [''])[0], args[1:sep], args[sep + 1:]
 if not os.path.isdir(src_root) or not jsons or not all(os.path.isfile(j) for j in jsons):
-    sys.exit('usage: mixincheck.py <java_src_root> <mixins.json>... --mc 1.21.4 [-- <extra jars...>]')
+    sys.exit('usage: mixincheck.py <java_src_root> <mixins.json>... --mc 1.21.4 [--mods <folder>] [-- <extra jars...>]')
+if mods and not (mc and os.path.isdir(mods)):
+    sys.exit('--mods needs an existing folder and --mc')
 if mc:
     d = os.path.join(os.path.expanduser('~'), '.gradle', 'caches', 'fabric-loom', 'minecraftMaven', 'net', 'minecraft', 'minecraft-merged')
     found = sorted(glob.glob(os.path.join(d, mc + '-loom.mappings.*hash.2198-v2', '*.jar'))) or sorted(glob.glob(os.path.join(d, mc + '-loom.mappings.*', '*.jar')))
@@ -29,12 +36,48 @@ if not jars:
     sys.exit('no classpath: give --mc VERSION and/or jars after --')
 cp = os.pathsep.join(jars)
 
+_index = None  # class file -> jar of the mods folder
+def in_mods(cls):
+    global _index
+    if _index is None:
+        _index = {}
+        for j in glob.glob(os.path.join(glob.escape(mods), '*.jar')) if mods else []:
+            with zipfile.ZipFile(j) as z:
+                for e in z.namelist():
+                    if e.endswith('.class'):
+                        _index.setdefault(e, j)
+    return _index.get(cls.replace('.', '/') + '.class')
+
+_names = None  # intermediary -> Mojang
+def named(text):
+    global _names
+    if _names is None:
+        _names = {}
+        d = os.path.join(os.path.expanduser('~'), '.gradle', 'caches', 'fabric-loom', mc)
+        maps = sorted(glob.glob(os.path.join(d, 'loom.mappings.*hash.2198-v2', 'mappings.tiny'))) or sorted(glob.glob(os.path.join(d, 'loom.mappings.*', 'mappings.tiny')))
+        if not maps:
+            sys.exit(f'no {mc} mappings in the Loom cache: --mods needs them')
+        with open(maps[0], encoding='utf-8') as f:
+            head = f.readline().rstrip('\n').split('\t')[3:]
+            a, b = head.index('intermediary'), head.index('named')
+            for l in f:
+                p = l.rstrip('\n').split('\t')
+                k = 1 if p[0] == 'c' else 3 if p[0] == '' and p[1] in ('m', 'f') else 0
+                if k and len(p) > k + max(a, b):
+                    _names[p[k + a]] = p[k + b]
+    text = re.sub(r'net[/.]minecraft[/.]class_[\w$]+', lambda m: (lambda n: n if '/' in m.group(0) else n.replace('/', '.'))(_names.get(m.group(0).replace('.', '/'), m.group(0))), text)
+    return re.sub(r'\b(?:method|field|comp)_\d+\b', lambda m: _names.get(m.group(0), m.group(0)), text)
+
 _cache = {}
 def javap(cls):
     if cls in _cache:
         return _cache[cls]
-    r = subprocess.run([JAVAP, '-c', '-p', '-s', '-cp', cp, cls], capture_output=True, text=True)
+    r = subprocess.run([JAVAP, '-c', '-p', '-s', '-cp', cp, cls], capture_output=True, text=True, errors='replace')
     out = r.stdout if r.returncode == 0 else None
+    if out is None and in_mods(cls):
+        r = subprocess.run([JAVAP, '-c', '-p', '-s', '-cp', in_mods(cls), cls], capture_output=True, text=True, errors='replace')
+        out = named(r.stdout) if r.returncode == 0 else None
+        infos.append((os.path.basename(in_mods(cls)), f'checked {cls}'))
     methods = None
     if out:
         methods = []  # (name, desc, body_refs set)
@@ -132,6 +175,13 @@ for jf in jsons:
                 (infos if pseudo else problems).append((n, f'TARGET CLASS NOT FOUND {t}' + (' (@Pseudo: ok if that mod is absent; add its jar after -- to check)' if pseudo else '')))
             else:
                 tdata[t] = md
+        # MixinExtras parameters go after CallbackInfo: before it, it compiles and the mixin fails when the class is loaded
+        for am in re.finditer(r'@Inject\s*\(', s):
+            end = am.end() + len(balanced(s, am.end() - 1)) + 1
+            hm = re.match(r'(?:\s*@\w+(?:\([^)]*\))?)*\s*[\w<>\[\]?, .]+\s+[\w$]+\s*\(', s[end:])
+            before = re.split(r'\bCallbackInfo', balanced(s, end + hm.end() - 1))[0] if hm else ''
+            if re.search(r'@(Local|Share|Cancellable)\b', before):
+                problems.append((n, f"L{s[:am.start()].count(chr(10)) + 1} @Local/@Share BEFORE CallbackInfo: they must come after it"))
         if not tdata:
             continue
         for am in re.finditer(r'@(Inject|WrapOperation|Redirect|ModifyArg|ModifyArgs|ModifyVariable|ModifyExpressionValue|ModifyReturnValue|WrapWithCondition|ModifyConstant|WrapMethod)\s*\(', s):
@@ -259,9 +309,9 @@ for jf in jsons:
                                 if len(hp) < len(out) or not all(a == b or b == 'Object' or re.fullmatch(r'[A-Z]', b) for a, b in zip(out, tail)):
                                     problems.append((n, f'L{line} WRAP PARAMS {hp} vs target args {out}'))
 
-print(f'checked selectors: {checked}')
-for n, p in problems:
-    print(f'{n}: {p}')
 for n, p in infos:
     print(f'INFO {n}: {p}')
+for n, p in problems:
+    print(f'{n}: {p}')
+print(f'checked selectors: {checked}')
 sys.exit(1 if problems else 0)

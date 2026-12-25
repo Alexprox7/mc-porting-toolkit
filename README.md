@@ -6,7 +6,7 @@
 
 Strumenti per portare mod di Minecraft Java da una versione o da un loader all'altro, pensati per lavorare con Claude
 Code. Nascono da porting veri verso **1.21.4 Fabric**: Valkyrien Skies 2 + Eureka, Immersive Portals, Rats, Icy's Better
-Horses, Mowzie's Mobs, Illagers+ e altri sette porting privati.
+Horses, Mowzie's Mobs, Illagers+ e altri otto porting privati.
 
 ## Cosa c'è
 
@@ -80,6 +80,8 @@ Toglie la parte noiosa, non il porting: se sono cambiati la struttura o il rende
 
 ## Novità del 25/12/2026
 
+- `check_log.sh`: trova i mixin rotti che i test verdi non vedono; `run_modpack.sh` lo usa da solo e avvisa se le mod sono cambiate.
+- `mixincheck.py --mods`: controlla i mixin sulle altre mod contro i jar veri del modpack.
 - `static_all.sh`: tutti i controlli statici in un comando, in circa 30 secondi. `logsum.py`: avvisi ed errori di un log contati.
 - `MobTest` (`init_gametest.py --mobs`): prova in gioco le mosse dei mob da una tabella.
 - Lezioni di altri quattro porting; note contraddittorie sui mob cavalcati corrette.
@@ -94,7 +96,7 @@ Toglie la parte noiosa, non il porting: se sono cambiati la struttura o il rende
 
 - `renames` funziona dalla 1.14 alla 1.21.11, non con la 26.x.
 - `apply` non tocca i mixin, gli override nelle sottoclassi e i cambi di logica.
-- Il kit di test è per Fabric e usa le cache locali di Gradle e Loom; gli script sono provati solo su Windows.
+- Il kit di test è per Fabric e usa le cache locali di Gradle e Loom; gli script sono provati su Windows; su Linux solo gli aiuti comuni.
 
 ## Mapping di Mojang
 
