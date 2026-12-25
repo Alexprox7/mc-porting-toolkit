@@ -6,7 +6,7 @@
 
 Strumenti per portare mod di Minecraft Java da una versione o da un loader all'altro, pensati per lavorare con Claude
 Code. Nascono da porting veri verso **1.21.4 Fabric**: Valkyrien Skies 2 + Eureka, Immersive Portals, Rats, Icy's Better
-Horses, Mowzie's Mobs, Illagers+ e altri tre porting privati.
+Horses, Mowzie's Mobs, Illagers+ e altri sette porting privati.
 
 ## Cosa c'è
 
@@ -58,8 +58,7 @@ python mcport.py report <log di build> --table renames.json --project <progetto>
 
 Un mixin che compila può comunque non funzionare. Nell'ordine:
 
-1. `check_clash.sh`, `check_traps.py`, `mixincheck.py`, `check_shadows.py`, `check_locals.py`, `check_aw.py`,
-   `check_ordinals.py`: controlli senza avviare il gioco, in pochi secondi;
+1. `static_all.sh <progetto>`: tutti i controlli senza avviare il gioco, in pochi secondi;
 2. `mixin-audit/`: mod di test che carica tutte le classi bersaglio e segnala i mixin rotti;
 3. `functional-test/`: modello di test in gioco con screenshot;
 4. `prepare-prod.sh` e `make_test_instance.ps1`: copie di prova del modpack. L'istanza vera viene solo letta;
@@ -78,6 +77,12 @@ Se la mod non ha il sorgente (e la licenza ti permette di lavorarci), parti da `
 | Rats 1.21.1 → 1.21.4 | 2472 → 2442 |
 
 Toglie la parte noiosa, non il porting: se sono cambiati la struttura o il rendering, il lavoro resta manuale.
+
+## Novità del 25/12/2026
+
+- `static_all.sh`: tutti i controlli statici in un comando, in circa 30 secondi. `logsum.py`: avvisi ed errori di un log contati.
+- `MobTest` (`init_gametest.py --mobs`): prova in gioco le mosse dei mob da una tabella.
+- Lezioni di altri quattro porting; note contraddittorie sui mob cavalcati corrette.
 
 ## Novità del 22/12/2026
 
@@ -98,4 +103,4 @@ Fabric nella cartella `mappings/`, esclusa da git: non caricarla da nessuna part
 
 ## Licenza
 
-Nessuna licenza è stata ancora scelta. Progetto non affiliato a Mojang, Microsoft, Anthropic o agli autori delle mod citate.
+MIT (vedi `LICENSE`). Progetto non affiliato a Mojang, Microsoft, Anthropic o agli autori delle mod citate.

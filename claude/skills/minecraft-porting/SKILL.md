@@ -11,7 +11,8 @@ Rispondi e documenta in **italiano**. Il target abituale è **Minecraft 1.21.4, 
 ## Regole che non si negoziano
 
 1. **Mai modificare l'istanza Prism** dell'utente (mod, config, mondi) né i progetti precedenti in
-   `<cartella-porting>`. Ogni porting ha la **sua cartella** lì dentro. I jar nell'istanza vera li installa l'utente.
+   `<cartella-porting>`. Ogni porting ha la **sua cartella** lì dentro. I jar nell'istanza vera li installa l'utente,
+   salvo sua richiesta esplicita: allora gioco chiuso, via la versione vecchia della stessa mod, hash uguale al jar provato.
 2. **Test solo in copie** del modpack (vedi `references/environment-and-testing.md`). Jar di test (`-gametest`,
    `TEST-ONLY`, `fabric-client-gametest-api-v1`) mai nell'istanza vera.
 3. **Fasi con approvazione**: prima un piano scritto (`PORTING_PLAN.md`), niente codice prima del sì dell'utente; dopo
@@ -34,12 +35,15 @@ Rispondi e documenta in **italiano**. Il target abituale è **Minecraft 1.21.4, 
    `references/`), rischi con le mod del modpack (Sodium, Iris+Complementary, Distant Horizons, C2ME, VMP, Carry On),
    fasi, matrice di test, decisioni richieste. **Stop: approvazione.**
 3. **Compilazione**: aggiorna build e dipendenze, poi ciclo errori (vedi "Ciclo degli errori").
-4. **Appena compila, prima di avviare**: `testkit\check_clash.sh` deve dare 0 (altrimenti crash solo nel jar finale) e
-   ogni riga di `testkit\check_traps.py <progetto>` va letta (trappole che in sviluppo non si vedono).
+4. **Appena compila, prima di avviare**: `testkit\static_all.sh <progetto>` lancia insieme tutti i controlli statici (circa
+   30 secondi) ed esce con 1 se uno fallisce. Le righe di `check_traps` e degli override persi vanno lette
+   una per una: sono trappole che in sviluppo non si vedono.
    **Mixin**: dopo che compila, controllo statico e audit a runtime (`references/mixins.md`). Il compilatore non li
    verifica, e **un mixin che compila non vuol dire che funzioni**: nel porting di Mowzie's Mobs Porting Lib
    compilava pulito ma aveva mixin rotti a runtime, due crash e hook spariti in silenzio.
-5. **Test**: sviluppo (`runClient`), poi **subito un lancio breve nella copia del modpack completo** (una sezione), poi
+5. **Test**: sviluppo (`runClient`), poi **subito un lancio breve nella copia del modpack completo** (una sezione), prima di
+   rifinire i test in sviluppo; `testkit\logsum.py <log>` conta avvisi ed errori. Se la mod porta dati (strutture, bottini,
+   ricette), confronta quanti il gioco ne ha caricati con quanti file ci sono: quelli scartati non fermano nulla. Poi
    i test automatici (Fabric Client GameTest) e la prova in gioco dell'utente. I crash più gravi degli ultimi porting
    uscivano solo lì. I test costano più del codice (una mod: 50 minuti contro 2 ore): prima di scriverne uno leggi "Se un
    test fallisce" in `references/environment-and-testing.md`. **Prima guarda se il progetto ha già una sua suite** (Rats: selftest lato server e "scene"

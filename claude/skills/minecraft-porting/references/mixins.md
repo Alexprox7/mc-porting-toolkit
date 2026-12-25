@@ -6,6 +6,9 @@ Dopo che compila, fai sempre i due controlli qui sotto.
 
 ## 1. Controllo statico
 
+**In breve**: `bash testkit/static_all.sh <progetto Gradle>` li lancia tutti, per ogni modulo, con il classpath vero. Sotto, i singoli
+controlli, utili per approfondire una segnalazione.
+
 Script: `$HOME/mc-porting-toolkit/testkit/mixincheck.py` (copia generalizzata di quello di Eureka/IP; non serve copiarlo nel progetto).
 
 ```bash

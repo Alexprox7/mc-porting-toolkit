@@ -16,6 +16,7 @@ def members(cls):
             out.add((name, b.split('descriptor:')[1].strip()))
     return out
 bad = 0
+if not ARGS or not all(pathlib.Path(f).is_file() for f in ARGS): sys.exit('give the .accesswidener file(s), not a folder: ' + __doc__)
 for f in ARGS:
     for i, line in enumerate(pathlib.Path(f).read_text().splitlines(), 1):
         t = line.split('#')[0].split()

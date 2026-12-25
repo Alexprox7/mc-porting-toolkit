@@ -6,6 +6,8 @@ locali, niente download. JDK 21 in `JAVA_HOME`.
 
 | Strumento | A cosa serve | Esempio |
 | --- | --- | --- |
+| `static_all.sh` | **tutti i controlli statici in un comando**, in parallelo e per ogni modulo, con il classpath chiesto a Gradle; esce con 1 se uno fallisce. Va lanciato dopo una build (`-g`: richiede di nuovo il classpath a Gradle) | `bash static_all.sh port -v 1.21.4` |
+| `logsum.py` | avvisi ed errori di un log raggruppati e contati; con un secondo log mostra solo le differenze | `python logsum.py nuovo.log vecchio.log -g mymod` |
 | `jp.sh` | `javap` su Minecraft con nomi Mojang: firma vera di una classe | `bash jp.sh -v 1.21.4 -g hurt net.minecraft.world.entity.Entity` |
 | `mixincheck.py` | controllo statico dei mixin contro il bytecode (metodi, punti `@At`, parametri, tipo di `CallbackInfoReturnable<T>`) | `python mixincheck.py src/main/java src/main/resources/mod.mixins.json --mc 1.21.4` |
 | `check_shadows.py` | `@Shadow`, `@Accessor`, `@Invoker` dei mixin esistono nel bersaglio (nome e numero di parametri, **non** il tipo di ritorno) | `python check_shadows.py src/main/java --mc 1.21.4` |
@@ -13,6 +15,7 @@ locali, niente download. JDK 21 in `JAVA_HOME`.
 | `check_aw.py` | righe dell'access widener con classe/membro inesistente nella versione target | `python check_aw.py src/main/resources/mymod.accesswidener --mc 1.21.4` |
 | `check_ordinals.py` | gli `ordinal` dei mixin esistono davvero nel metodo bersaglio | `python check_ordinals.py src/main/java --jar <jar MC con nomi Mojang>` |
 | `check_clash.sh` | metodi di interfacce della mod soddisfatti da una classe vanilla con lo stesso nome: `AbstractMethodError` solo nel jar finale (deve dare `0 clashes`) | `bash check_clash.sh <jar MC con nomi Mojang> build/classes/java/main` |
+| `CheckLostOverrides.java` | metodi che dopo il cambio di versione non sovrascrivono più nulla, senza che il compilatore lo dica (sorgenti decompilati senza `@Override`) | `java CheckLostOverrides.java <classi> <file con il classpath di runtime>` |
 | `check_traps.py` | trappole che compilano, vanno in sviluppo e si rompono solo nel modpack: `remove()` che ignora il motivo (Immersive Portals), `tickRidden` senza `super` (PowerKeys), `LivingEntityRenderState` per entità non viventi (Accessories), eventi 21/35/63, nomi intermediary nei mixin, `generic.*` e `builtin/entity` nei JSON. Euristico: ogni riga va letta | `python check_traps.py <progetto>` |
 | `sub.py`, `rx.py` | modifiche in serie che preservano CRLF (`sub`: testo esatto con conteggio atteso, `imp` aggiunge un import; `rx`: regex su più file, controllo del totale prima di scrivere) | `from sub import sub, imp; sub(path, old, new)` |
 | `errs.py` | errori javac per scrivere regole a mano: `lines` (errore + riga sorgente + simbolo), `noover` (override rotti raggruppati per firma), `fix` (regex applicata **solo** alle righe con errore che corrispondono a un filtro, import aggiunti, CRLF preservato, `--dry`) | `python errs.py fix build.log FastColor 'FastColor\.ARGB32\.' 'ARGB.' net.minecraft.util.ARGB --dry` |
@@ -33,8 +36,7 @@ Sicurezza:
 - I jar `*-TEST-ONLY*`, `*-gametest*` e `fabric-client-gametest-api-v1` vanno **solo** nelle copie di test.
 
 Uso tipico dopo che il porting compila:
-1. `check_clash.sh`, `check_traps.py`, `mixincheck.py`, `check_shadows.py`, `check_locals.py`, `check_aw.py` (il compilatore non controlla i mixin, e
-   `mixincheck` non vede `@Shadow` con parametri sbagliati né `@Local` sbagliati);
+1. `static_all.sh` (il compilatore non controlla i mixin; comprende `check_traps.py` e `CheckLostOverrides.java`, da leggere riga per riga);
 2. `prepare-prod.sh` con `-s base`, poi `sodium`, `iris`, `dh`, `full` (matrice di compatibilità), con la mod di
    audit: nel log cerca `[MCPORT-AUDIT] RESULT`;
 3. test funzionale copiato da `functional-test/src` e adattato; avvio con `-Dfabric.client.gametest`,
@@ -58,6 +60,10 @@ Progetto Loom: `python functional-test\init_gametest.py <progetto>` crea `src/ga
 `<modid>_test`) e aggiunge a `build.gradle` `configureTests`, `remapGametestJar` e `runProductionModpackClient`; non
 sovrascrive nulla. Poi `gradlew runClientGameTest` (sviluppo) e `gradlew remapGametestJar` → `prepare-prod.sh -t
 build/libs/*-gametest.jar` (modpack).
+
+Port con mob: `init_gametest.py <progetto> --mobs` aggiunge `MobTest.java` (arena, mosse di PowerKeys come tabella, cavalcata, salvataggio,
+pacchetti attraverso i byte, traccia quando una mossa fallisce). Chiudi sempre con `finish()`: è lui a far fallire la prova. Provato in gioco
+il 25/12/2026 su due mob, compresa una mossa volutamente fuori portata. `functional-test/build.sh` compila tutti i file di `src`.
 
 Modello di test funzionale: sezioni filtrabili con `-Dmcport.test.only=<prefisso>`, un solo caso con `<sezione>:<caso>`, `waitChunks` tollerante (non
 usare `waitForChunksRender` nel modpack: con Sodium/Iris non torna mai), `modLoaded` per le dipendenze facoltative.

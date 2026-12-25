@@ -3,6 +3,7 @@ Usage: python check_traps.py <project dir>...   (build/, run*/ and backups are s
 Heuristic: every line has to be read, some are fine (e.g. method_1234 is the real name of a vanilla lambda)."""
 import pathlib, re, sys
 
+LIVING = {'LivingEntityRenderState'}   # plus the project's own subclasses, filled by scan()
 SKIP = re.compile(r'(^|/)(build|bin|reference|\.[^/]+|run[^/]*)/')
 METHOD = r'(?:public|protected)\s+(?:final\s+)?void\s+%s\s*\([^)]*\)\s*\{'
 
@@ -26,7 +27,7 @@ def java(s):
         if re.search(r'\(\s*(final )?Player \w+,\s*(final )?Vec3 \w+\s*\)', m[0]) and 'super.tickRidden' not in body(s, m.start()):
             yield m.start(), 'tickRidden() without super: PowerKeys drives the mob from there'
     if re.search(r'extends\s+(EntityRenderer|ThrownItemRenderer|ArrowRenderer)\b', s):
-        for m in re.finditer(r'\bLivingEntityRenderState\b', re.sub(r'(?m)^import .*$', lambda i: ' ' * len(i[0]), s)):
+        for m in re.finditer(r'\bextends\s+\w+Renderer\s*<[^{]*\b(%s)\b|\bLivingEntityRenderState\b' % '|'.join(LIVING), re.sub(r'(?m)^import .*$', lambda i: ' ' * len(i[0]), s)):
             yield m.start(), 'LivingEntityRenderState in a non-living renderer: Accessories casts the entity to LivingEntity'
             break
     for m in re.finditer(r'broadcastEntityEvent\([^;]*?\(byte\)\s*(21|35|63)\s*\)', s):
@@ -43,6 +44,9 @@ def data(s):
 
 def scan(root):
     root = pathlib.Path(root)
+    up = {m[1]: m[2] for f in root.rglob('*State.java') if not SKIP.search(f.relative_to(root).as_posix())
+          for m in re.finditer(r'\bclass (\w+)(?:<[^{]*?>)?\s+extends\s+(\w+)', f.read_text(encoding='utf-8', errors='replace'))}
+    while new := {k for k, v in up.items() if v in LIVING} - LIVING: LIVING.update(new)
     for f in sorted(root.rglob('*')):
         rel = f.relative_to(root).as_posix()
         if f.suffix not in ('.java', '.json') or SKIP.search(rel): continue

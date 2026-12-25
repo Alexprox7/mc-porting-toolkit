@@ -64,8 +64,8 @@ Due modi già usati, entrambi leggono soltanto l'istanza:
   dell'istanza Prism falla creare all'utente da un terminale normale (o con `run_in_terminal`).
 
 **Un comando solo**: `testkit\run_modpack.sh -p <progetto Loom> -J "-D<prop>=<sezione>" -- -j <jar> -t <jar gametest>` aspetta
-il turno, ricrea `run-prod`, lancia con timeout, stampa le righe di esito. Il modpack completo supera i 10 minuti del tool
-Bash: lancialo **in background** e aspetta la riga `== done`.
+il turno, ricrea `run-prod`, lancia con timeout, stampa le righe di esito. I tempi variano molto (3 minuti per una mod di
+sola interfaccia, 6 per una sezione di mob, 19 per la suite di una mod di strutture) e possono superare i 10 minuti del tool Bash: lancialo **in background** e aspetta la riga `== done`.
 
 **Turno tra chat**: la cartella `.turno-minecraft` accanto ai porting (creata con `mkdir`, atomico) dice che un Minecraft di
 prova sta girando. `run_modpack.sh` ci scrive chi la tiene e la libera anche in caso di errore. Un turno rimasto da una chat
@@ -201,3 +201,17 @@ Note dal porting di Icy's Better Horses (17/12):
 - Test funzionale in un progetto Loom: `python <toolkit>\testkit\functional-test\init_gametest.py <progetto>` crea
   lo scheletro (`src/gametest`, `configureTests`, `remapGametestJar`, `runProductionModpackClient`); esempio completo
   in `icys-better-horses-1.21.4\port\`.
+
+## Lezioni dai porting del 23-25/12/2026
+
+- **Una sezione alla volta**: 30-50 secondi in sviluppo. Mai lanciare la suite intera se una sezione è già rossa.
+- **Isola ogni caso**: un'eccezione al primo mob nasconde tutti quelli dopo. `MobTest` (`init_gametest.py --mobs`) raccoglie gli
+  errori e li lancia tutti con `finish()`.
+- **Prima di cambiare la mod, traccia** tick per tick posizioni e bersagli: spesso è il test a mirare male.
+- **Misura lo spostamento** delle mosse cavalcate nel modpack, non solo che partano: uno scatto può partire e restare fermo.
+- **Guarda gli screenshot** anche con tutto verde: un'interfaccia sfocata ha superato ogni controllo.
+- Falsi errori: `/summon` con NBT stringa vuota fallisce (usa `{}`); i non morti bruciano di giorno; Breeze Spawn cambia circa un Blaze su
+  dieci; "Minecraft has crashed" alla fine può essere solo l'`AssertionError` del test; `clickScreenButton` non vede i widget dentro le
+  liste (`widgets(...)` nel modello sì).
+- In singleplayer i pacchetti non passano dai byte: prova codifica e decodifica (`MobTest.throughBytes`).
+- Cerca dentro i jar delle mod con uno script mirato, mai `find /`: percorre tutto il disco.

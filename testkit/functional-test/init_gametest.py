@@ -3,7 +3,8 @@
   - src/gametest/resources/fabric.mod.json               (mod id <modid>_test, entrypoint fabric-client-gametest)
   - build.gradle: fabricApi.configureTests, remapGametestJar (jar for the modpack copy), runProductionModpackClient
 Never overwrites: existing files are left alone, build.gradle blocks already present are skipped.
-Usage: init_gametest.py <project> [--modid ID] [--package PKG]
+  - with --mobs also MobTest.java: arena, PowerKeys moves as a table, saves and packets through bytes (Minecraft 1.21.4)
+Usage: init_gametest.py <project> [--modid ID] [--package PKG] [--mobs]
 Then: gradlew runClientGameTest (dev) / gradlew remapGametestJar -> prepare-prod.sh -t build/libs/*-gametest.jar"""
 import argparse, json, re, sys
 from pathlib import Path
@@ -45,7 +46,7 @@ tasks.register("runProductionModpackClient", net.fabricmc.loom.task.prod.ClientP
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('project'); ap.add_argument('--modid'); ap.add_argument('--package')
+    ap.add_argument('project'); ap.add_argument('--modid'); ap.add_argument('--package'); ap.add_argument('--mobs', action='store_true')
     a = ap.parse_args(argv)
     root = Path(a.project)
     gradle = root / 'build.gradle'
@@ -72,6 +73,10 @@ def main(argv=None):
         src = src.replace('package mcport.test;', f'package {pkg};', 1).replace('mcport.test.only', f'{prefix}.test.only')
         java.parent.mkdir(parents=True, exist_ok=True); java.write_text(src, encoding='utf-8')
         done.append(f'wrote {java}')
+    mobs = java.with_name('MobTest.java')
+    if a.mobs and not mobs.exists():
+        mobs.write_text((HERE / 'src/mcport/test/MobTest.java').read_text(encoding='utf-8').replace('package mcport.test;', f'package {pkg};', 1), encoding='utf-8')
+        done.append(f'wrote {mobs}')
     if res.exists():
         done.append(f'kept {res}')
     else:

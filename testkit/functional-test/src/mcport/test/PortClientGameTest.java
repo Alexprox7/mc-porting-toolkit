@@ -1,5 +1,8 @@
 package mcport.test;
 
+import java.util.stream.Stream;
+import net.minecraft.client.gui.components.events.ContainerEventHandler;
+import net.minecraft.client.gui.components.events.GuiEventListener;
 import java.util.Locale;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -46,6 +49,11 @@ public class PortClientGameTest implements FabricClientGameTest {
     private static boolean only(String name) {
         String[] only = System.getProperty("mcport.test.only", "").split(":", 2);
         return only.length < 2 || only[1].equals(name);
+    }
+
+    /** Every widget of a screen, lists included (clickScreenButton does not look inside OptionsList). */
+    private static Stream<GuiEventListener> widgets(ContainerEventHandler parent) {
+        return parent.children().stream().flatMap(c -> c instanceof ContainerEventHandler h ? Stream.concat(Stream.of(c), widgets(h)) : Stream.of(c));
     }
 
     private static boolean modLoaded(String id) { return FabricLoader.getInstance().isModLoaded(id); }

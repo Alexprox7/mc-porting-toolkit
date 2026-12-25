@@ -15,7 +15,9 @@ mc = None
 if '--mc' in args:
     i = args.index('--mc'); mc = args[i + 1]; del args[i:i + 2]
 sep = args.index('--') if '--' in args else len(args)
-src_root, jsons, jars = args[0], args[1:sep], args[sep + 1:]
+src_root, jsons, jars = (args or [''])[0], args[1:sep], args[sep + 1:]
+if not os.path.isdir(src_root) or not jsons or not all(os.path.isfile(j) for j in jsons):
+    sys.exit('usage: mixincheck.py <java_src_root> <mixins.json>... --mc 1.21.4 [-- <extra jars...>]')
 if mc:
     d = os.path.join(os.path.expanduser('~'), '.gradle', 'caches', 'fabric-loom', 'minecraftMaven', 'net', 'minecraft', 'minecraft-merged')
     found = sorted(glob.glob(os.path.join(d, mc + '-loom.mappings.*hash.2198-v2', '*.jar'))) or sorted(glob.glob(os.path.join(d, mc + '-loom.mappings.*', '*.jar')))

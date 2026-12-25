@@ -29,7 +29,7 @@ Fonte: navi VS2 nei portali di Immersive Portals (22/12/2026).
 - PowerKeys ferma l'IA: le mosse girano nel `tick` del mob, non nei goal. `tickRidden` deve chiamare `super`.
 - Prova **ogni mossa di ogni mob**: danno al bersaglio, nessun danno a chi cavalca, padrone e compagni, evocati alleati.
 - Il server rifiuta i movimenti dentro i blocchi: un mob `noPhysics` va reso solido mentre è cavalcato. Una spinta data dal
-  server richiede `hurtMarked = true`.
+  server va mandata al cavaliere con `ClientboundSetEntityMotionPacket` da `END_SERVER_TICK`: `hurtMarked = true` nel modpack non basta.
 - Compat caricata solo se PowerKeys c'è; il suo jar solo `modCompileOnly`.
 
 ## Motori di rendering propri (GPU, skinning) con Iris

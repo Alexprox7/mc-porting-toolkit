@@ -337,7 +337,7 @@ perché il `JumpControl` rimette `jumping` a falso al tick dopo (riferito dalla 
 | `ParticleTypes.ENTITY_EFFECT` con rgb nella velocità | `ColorParticleOption.create(ENTITY_EFFECT, r, g, b)` | |
 | Modello con genitore `builtin/entity` | il genitore non esiste più: toglierlo, `minecraft:special` nella definizione dell'oggetto e una texture `particle` | |
 | Mob cavalcato con `noPhysics` (volanti alla Vex) | deve essere false mentre è cavalcato | il server rifiuta ogni movimento che entra in un blocco: la cavalcatura resta ferma |
-| Spinta data dal server a un mob cavalcato da un giocatore | `setDeltaMovement` + `hurtMarked = true` | lo muove il client di chi cavalca |
+| Spinta data dal server a un mob cavalcato da un giocatore | `setDeltaMovement`, poi `ClientboundSetEntityMotionPacket` al cavaliere | `hurtMarked = true` basta in sviluppo ma nel modpack arriva velocità zero: vedi più sotto |
 
 ## Mod di dinosauri con libreria, 1.21.1 -> Fabric 1.21.4 (22/12/2026; verificato in gioco, modpack compreso)
 
@@ -363,3 +363,64 @@ perché il `JumpControl` rimette `jumping` a falso al tick dopo (riferito dalla 
 
 Immersive Portals cambia dimensione con `entity.remove(CHANGED_DIMENSION)` e una copia con lo stesso UUID (vanilla usa
 `setRemoved`): un override di `remove` che libera registri o contatori deve escludere `CHANGED_DIMENSION` (una mod spariva).
+
+## Mod di strutture, 1.21.1 -> Fabric 1.21.4 (23/12/2026; mod di soli dati, verificato in gioco, modpack compreso)
+
+| Prima | 1.21.4 | Note |
+| --- | --- | --- |
+| `minecraft:generic.*` nei `.nbt` delle strutture | senza `generic.` | il DataFixer li corregge, ma **non** nei mob dei trial spawner salvati da 1.21.1 (DataVersion 3955): i mob perdono vita, danno e armatura con un solo avviso "Ignoring unknown attribute". Script: `<porting>/tools/convert_data.py` |
+| `minecraft:custom_model_data: n` nei JSON del bottino | `{"floats": [n]}` | nei `.nbt` lo fa il DataFixer; le chiavi dei caveau devono restare identiche a quelle del bottino |
+| `StructureTemplate.StructureBlockInfo` nel generatore jigsaw | `JigsawBlockInfo` | |
+| icona dei progressi con `"item"` | `"id"` | dalla 1.20.5: progresso scartato, e con lui i figli |
+| `set_count` prima di `set_components` | `set_count` per ultimo | oltre 1 pozione il componente viene rifiutato (vale anche in 1.21.1) |
+
+Test nel modpack: Breeze Spawn cambia il 10% dei Blaze in Breeze, quindi un `/summon blaze` puo dare un altro mob.
+
+### 1.21.1 → 1.21.4 — Mod di interfaccia (24/12/2026; fonte: javap, gametest in sviluppo e nel modpack)
+
+- `KeyMapping`, `ControlsScreen.addOptions` e i metodi GUI senza texture (`fill`, `drawString`, `renderTooltip`) non cambiano: una mod di sole
+  schermate compila quasi intatta.
+- `Screen.render` chiama già `renderBackground` in 1.21.1 e 1.21.4: chi la chiama anche a mano prima di `super.render` sfoca e copre ciò che
+  ha disegnato. Rimedio: disegnare titolo e pannelli in un override di `renderBackground`.
+- Jar fatto con un Loom più nuovo: "Mod was built with a newer version of Loom" → togliere `Fabric-Loom-Version` dal manifest di una copia.
+- Gametest: `clickScreenButton` non cerca dentro `OptionsList`; scorrere i figli dei `ContainerEventHandler`.
+
+### 1.21.1 → 1.21.4 — Mod di animali (24/12/2026; 47 mob, da Fabric decompilato; fonte: javap, gametest in sviluppo)
+
+- `TemptGoal` legge l'attributo `minecraft:tempt_range`: un `Animal` con `Mob.createMobAttributes()` manda in crash il server appena vive
+  ("Can't find attribute minecraft:tempt_range") → `Animal.createAnimalAttributes()`. Compila e parte lo stesso.
+- `MultifaceBlock` ha già `WATERLOGGED`: aggiungerlo in `createBlockStateDefinition` dà "duplicate property: waterlogged".
+- La forma di un blocco viene chiesta **mentre si registra** (Fabric registry sync): in `getShape` il proprio oggetto può essere ancora null.
+- `BlockEntityType` ha il costruttore privato: `FabricBlockEntityTypeBuilder`.
+- Jar decompilato: copiare anche `META-INF/services` (qui i servizi della mod), o `ServiceLoader` non trova nulla.
+- Le ricette non arrivano al client: oggetti che le leggono in `interactLivingEntity` rispondono con `SUCCESS_SERVER` dal server.
+- Metodi che non sovrascrivono più nulla senza `@Override`: `testkit/CheckLostOverrides.java`.
+- In singleplayer i pacchetti non vengono codificati: nel gametest codificare e decodificare ricette, dati dei mob, oggetti e registri.
+- **PowerKeys nel modpack**: una spinta a un mob cavalcato va mandata subito al suo cavaliere, da `END_SERVER_TICK`, con
+  `rider.connection.send(new ClientboundSetEntityMotionPacket(id, v))`. Con `hurtMarked` in sviluppo funziona, ma nel modpack il client
+  riceve velocità zero: balzi e scatti restano fermi. Causa probabile, non dimostrata: VMP invia dopo che il server ha azzerato il mob.
+- `EntityRenderer` di un'entità non vivente con uno stato che estende `LivingEntityRenderState`, anche tramite una classe della mod: crash con
+  Accessories. `check_traps.py` ora segue le sottoclassi.
+- Nei test un mob cavalcato non si sposta con il **solo** `teleportTo`: il client lo riporta indietro. Due modi verificati nel modpack:
+  `teleportTo` + `ClientboundMoveVehiclePacket.fromEntity(mob)` al cavaliere (più semplice, `MobTest.carry`), oppure smontare, spostare e
+  rimontare aspettando qualche tick a ogni passo.
+
+### NeoForge 1.21.1 → Fabric 1.21.4 — Mod di incursioni (25/12/2026; fonte: javap, gametest in sviluppo)
+
+| Prima | 1.21.4 | Note |
+| --- | --- | --- |
+| `ServerLevel.sendParticles(player, type, true, …)`, `Level.addParticle(type, true, …)` | due booleani: `overrideLimiter, alwaysShow` | il vecchio `true` è `true, false` |
+| `ParticleRenderType.PARTICLE_SHEET_LIT` | `PARTICLE_SHEET_OPAQUE` | tolto |
+| `RenderType.entityTranslucentCull` | `itemEntityTranslucentCull` | tolto |
+| `PathNavigation.setCanPassDoors` | `getNodeEvaluator().setCanPassDoors` | |
+| `PoseStack.mulPose(Matrix4f)` | `last().pose().mul(m)` | se la matrice ruota, anche `last().normal()` |
+| NeoForge `Entity.canRiderInteract` | mixin su `ProjectileUtil.getEntityHitResult`, prima chiamata a `getRootVehicle` | |
+| NeoForge `IClientItemExtensions.getArmPose` | mixin su `PlayerRenderer.getArmPose(Player, ItemStack, InteractionHand)` | |
+| NeoForge `LivingChangeTargetEvent` annullato | override di `canBeSeenAsEnemy()` | |
+| NeoForge `MobEffectEvent.Applicable` | override di `canBeAffected(MobEffectInstance)` | |
+
+- **Provare un'incursione senza aspettarla**: `new Raid(level, tag)` con `Started`, `Active`, `GroupsSpawned = NumGroups - 1`, `NumGroups`,
+  `Status: "ongoing"`, `CX/CY/CZ` e `raid.tick()` in un ciclo dà subito l'ultima ondata e quella bonus. L'omen si salva come
+  **`BadOmenLevel`** (anche se il campo è `raidOmenLevel`). Serve un POI del villaggio occupato (letto + `PoiManager.take`) e un pavimento su
+  cui i mob nascono: sul **bedrock** non nasce nulla e l'incursione si ferma.
+- Più mod aggiungono mob in coda a `Raid.spawnGroup` con `joinRaid`: per decidere chi entra basta un solo `@Inject` in testa a `joinRaid`.
